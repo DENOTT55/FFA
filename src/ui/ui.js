@@ -1,0 +1,94 @@
+(()=>{
+const $=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
+let data=FFA.io.load(),g,sel=null,busy=false,turn=45,match=420,timer,deck={},rot=0,logs=[];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const icon=v=>/[./]/.test(v)?`<img src="${esc(v)}" alt="">`:esc(v);
+function face(c,cat){
+  const combat=+cat.combat;
+  return`<b class="nm">${esc(c.name)}</b><span class="ic" title="${esc(cat.name)}">${icon(cat.icon)}</span><span class="art">${icon(c.art)}</span>`+
+  (combat?`<span class="as">${['A','S','f'].filter(k=>k!=='f'||c.f_effects).map(k=>`<i><b>${k} ${esc(c[k+'_name'])}</b>${esc(c[k+'_text'])}</i>`).join('')}</span>`
+  :`<span class="fx"><b>${esc(c.A_name||(c.coverBoth==1?'Guards both':'Guards slot 1'))}</b>${esc(c.A_text||`Blocks ${c.block} damage, 2 uses.`)}</span>`);
+}
+const view=(c,extra='')=>face(g.def(c),g.catOf(c))+extra;
+function setup(){
+  clearInterval(timer);g=null;const n=Object.values(deck).reduce((a,b)=>a+b,0);
+  $('#game').hidden=true;$('#setup').hidden=false;
+  $('#pool').innerHTML=data.cards.map(c=>`<button class="card ${deck[c.id]?'on':''}" data-id="${esc(c.id)}">${face(c,data.categories.find(k=>k.id===c.category))}${deck[c.id]?`<em>×${deck[c.id]}</em>`:''}</button>`).join('');
+  $('#count').textContent=`${n} cards picked (6 to 10)`;$('#play').disabled=n<6||n>10;
+}
+$('#pool').onclick=e=>{const b=e.target.closest('[data-id]');if(b){deck[b.dataset.id]=((deck[b.dataset.id]||0)+1)%3;setup()}};
+const skills=()=>$('#skill').innerHTML=data.skills.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}: ${esc(k.text)}</option>`).join('');
+const ui={
+  log(m){logs=[m,...logs].slice(0,5)},
+  render,
+  async spin(){
+    const r=Math.random()*360,key=[[9,'f'],[81,'S'],[99,'f'],[171,'A'],[189,'f'],[261,'S'],[279,'f'],[351,'A'],[360,'f']].find(x=>r<x[0])[1];
+    rot+=1440+((360-r-rot%360)+360)%360;$('#wheel').style.transform=`rotate(${rot}deg)`;
+    await wait(2100);$('#result').textContent=key==='f'?'f, miss':key;return key;
+  },
+  askTrap(p,t,attacker){
+    if(p===1)return Promise.resolve(true);
+    const d=$('#ask');$('#askText').textContent=`${attacker.name} is attacking. Spring ${g.def(t).name}? ${g.def(t).A_text}`;
+    d.returnValue='';d.showModal();return new Promise(r=>d.onclose=()=>r(d.returnValue==='yes'));
+  }
+};
+function render(){
+  if(!g)return;
+  for(const p of[0,1]){
+    const s=g.side[p];
+    $('#side'+p).innerHTML=['king','heal','trap','def','c1','c2'].map(k=>{
+      if(k==='king')return`<div class="slot king"><img src="assets/crown.png" alt="King"><b>${s.hp/2} KHP${s.kingImmune?' 🛡':''}</b></div>`;
+      const c=s.board[k],label={heal:'+ heal',trap:'trap',def:'defense',c1:'combat 1',c2:'combat 2'}[k];
+      let inner=`<img class="ghost" src="assets/${k==='heal'?'heal':k==='def'?'defense':k==='trap'?'trap':'brawler'}.png" alt="">${label}`;
+      if(c)inner=p&&k==='trap'?'<span class="art">❓</span>Hidden trap':view(c,`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${/^c/.test(k)&&g.covered(p,k)?icon(g.st.defense_up?.icon||'🛡'):''}</span>`);
+      return`<button class="slot ${k} ${c?'card':''} ${!p&&sel===k?'sel':''}" data-p="${p}" data-k="${k}">${inner}</button>`}).join('');
+  }
+  const s=g.side[0],mine=g.p===0&&!busy&&!g.over;
+  $('#hand').innerHTML=s.hand.map((c,i)=>`<button class="card ${sel===i?'sel':''}" data-i="${i}">${view(c)}</button>`).join('');
+  $('#a1').disabled=!mine||!g.canAttack(0,'c1');$('#a2').disabled=!mine||!g.canAttack(0,'c2');
+  $('#cast').disabled=!mine||!g.ready(0);$('#cast').textContent=g.skill[s.skill].name;
+  $('#end').disabled=!mine;
+  $('#back').disabled=!mine||typeof sel!=='string'||s.hand.length>=5;
+  $('#use').disabled=!mine||typeof sel!=='number'||g.def(s.hand[sel]).category!=='item';
+  const t=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`;
+  $('#info').textContent=`Turn ${g.full()}, ${g.p?'rival':'yours'}. ${turn}s left, match ${t(match)}. Deck ${s.deck.length} / rival ${g.side[1].deck.length}, rival hand ${g.side[1].hand.length}`;
+  $('#log').innerHTML=logs.map(m=>`<li>${esc(m)}</li>`).join('');
+  if(g.over){clearInterval(timer);$('#info').textContent=`${g.over.winner?'The rival wins':'You win'} by ${g.over.why}.`;
+    if(g.over.why.startsWith('50')&&!g.over.shown){g.over.shown=1;const w=$('#wheel');w.classList.add('coin');w.style.transform=`rotate(${1800+(g.over.winner?270:90)}deg)`;$('#result').textContent='Left half: you. Right half: rival.'}}
+}
+async function endTurn(){
+  if(busy||!g||g.over||g.p!==0)return;
+  const game=g;sel=null;busy=true;g.end();turn=45;render();
+  await wait(600);
+  if(game===g&&!g.over)await FFA.ai(g,wait);
+  if(game!==g)return;
+  if(!g.over){g.end();turn=45}busy=false;render();
+}
+function start(){
+  const ids=Object.entries(deck).flatMap(([id,n])=>Array(n).fill(id));
+  const foe=shuffle(data.cards.flatMap(c=>[c.id,c.id])).slice(0,ids.length);
+  $('#setup').hidden=true;$('#game').hidden=false;$('#wheel').classList.remove('coin');
+  logs=[];sel=null;busy=false;turn=45;match=420;
+  g=new FFA.Game(data,[ids,foe],[$('#skill').value,data.skills[Math.random()*data.skills.length|0].id],ui);g.start();render();
+  timer=setInterval(()=>{if(--match<=0){g.check(true)}else if(--turn<=0){turn=0;if(g.p===0&&!busy){$('#ask').close();endTurn()}}render()},1000);
+}
+$('#game').onclick=async e=>{
+  const b=e.target.closest('button');if(!b||!g||g.p!==0||busy||g.over)return;
+  const{i,k,p}=b.dataset;
+  if(i!==undefined)sel=+i;
+  else if(k&&p==='0'){if(sel!==null&&g.move(0,sel,k))sel=null;else sel=g.side[0].board[k]?k:null}
+  else if(b.id==='back'){g.move(0,sel,'hand');sel=null}
+  else if(b.id==='use'){g.item(0,sel);sel=null}
+  else if(b.id==='cast')g.cast(0);
+  else if(b.id==='end')return endTurn();
+  else if(b.id==='a1'||b.id==='a2'){const game=g;busy=true;sel=null;render();await g.attack(0,b.id==='a1'?'c1':'c2');if(game!==g)return;busy=false;if(turn<=0)return endTurn()}
+  render();
+};
+$('#play').onclick=start;$('#again').onclick=setup;
+const safe=f=>{try{f()}catch(e){alert('Excel tools need the SheetJS script (internet connection). '+e.message)}};
+$('#xlsx').onclick=()=>safe(()=>FFA.io.template(data,'xlsx'));
+$('#csv').onclick=()=>safe(()=>FFA.io.template(data,'csv'));
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{data=await FFA.io.import(f,data);deck={};skills();setup();$('#msg').textContent='Data loaded.'}catch(x){$('#msg').textContent=x.message}e.target.value=''};
+$('#reset').onclick=()=>{try{localStorage.removeItem(FFA.io.KEY)}catch(e){}data=structuredClone(DEFAULT_DATA);deck={};skills();setup()};
+skills();setup();
+})();
