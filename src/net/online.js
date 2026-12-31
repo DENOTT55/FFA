@@ -36,10 +36,10 @@ function state(){
 }
 const sync=(extra)=>app.g&&send({t:'state',s:state(),...extra});
 function host(join){
-  const data=app.data,ids=join.deck.filter(id=>data.cards.some(c=>c.id===id)).slice(0,10);
+  const data=app.data,ids=[...new Set(join.deck)].filter(id=>data.cards.some(c=>c.id===id)).slice(0,10);
   if(ids.length<6){send({t:'no'});return app.leave('The other player uses different card data.')}
   const skill=data.skills.some(k=>k.id===join.skill)?join.skill:data.skills[0].id;
-  send({t:'start',data});
+  app.foe=join.name;send({t:'start',data,name:app.name});
   app.launch('host',[app.deck,ids],[app.skill,skill],g=>{
     const{spin,askTrap,log}=g.ui,engine=g.attack.bind(g);
     g.ui={...g.ui,
@@ -98,13 +98,13 @@ async function run(isHost){
     else push(m);
   });
   conn.on('close',()=>{if(mine===conn)push({t:'bye'})});
-  if(!isHost)send({t:'join',deck:app.deck,skill:app.skill});
+  if(!isHost)send({t:'join',name:app.name,deck:app.deck,skill:app.skill});
   for(;;){
     const c=conn,m=await next();if(c!==conn)return;
     if(m.t==='bye'){if(!app.g?.over)app.leave('The other player left the match.');return}
     if(isHost){if(m.t==='join'&&!app.g)host(m);else if(m.t==='act')act(m);continue}
     if(m.t==='no')return app.leave('Your card data differs from the other player’s.');
-    if(m.t==='start'){g=guest(m.data);continue}
+    if(m.t==='start'){app.foe=m.name;g=guest(m.data);continue}
     if(!g)continue;
     if(m.t==='log')app.log(m.m);
     else if(m.t==='mark')mark=app.g&&FFA.fx.snap(g);
@@ -135,9 +135,9 @@ FFA.net={
   async start(a){
     app=a;
     if(!window.Peer)return app.status('Online play needs the PeerJS script (check your internet connection).');
-    app.status('Searching for a match...');
+    app.status('Searching for a match...');FFA.presence.set('searching');
     try{const r=await find();if(cancelled)return;conn=r.c;app.status('Player found!');run(r.host)}
-    catch(e){if(!cancelled){close();app.status(e.message||'Could not connect. Try again.')}}
+    catch(e){if(!cancelled){close();FFA.presence.set('online');app.status(e.message||'Could not connect. Try again.')}}
   }
 };
 })();

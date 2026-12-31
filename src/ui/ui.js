@@ -1,6 +1,6 @@
 (()=>{
 const $=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let mode='bot',data=FFA.io.load(),g,sel=null,busy=false,turn=45,match=420,timer,deck={},rot=0,logs=[];
+let foe='Bot',mode='bot',data=FFA.io.load(),g,sel=null,busy=false,turn=45,match=420,timer,rot=0,logs=[];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 const icon=v=>/[./]/.test(v)?`<img src="${esc(v)}" alt="">`:esc(v);
 function face(c,cat){
@@ -13,12 +13,12 @@ const view=(c,extra='')=>face(g.def(c),g.catOf(c))+extra;
 const tags=(c,more='')=>`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${more}${c.locked?'🔒':''}</span>`;
 function setup(){
   FFA.fx.clear();FFA.net.close();mode='bot';$('#ask').close();searching('');
-  clearInterval(timer);g=null;const n=Object.values(deck).reduce((a,b)=>a+b,0);
-  $('#game').hidden=true;$('#setup').hidden=false;
-  $('#pool').innerHTML=data.cards.map(c=>`<button class="card ${deck[c.id]?'on':''}" data-id="${esc(c.id)}">${face(c,data.categories.find(k=>k.id===c.category))}${deck[c.id]?`<em>×${deck[c.id]}</em>`:''}</button>`).join('');
-  $('#count').textContent=`${n} cards picked (6 to 10)`;$('#play').disabled=$('#online').disabled=n<6||n>10;
+  clearInterval(timer);g=null;
+  $('#game').hidden=true;$('#setup').hidden=false;FFA.presence.set('online');
+  FFA.builder.render(data);
 }
-$('#pool').onclick=e=>{const b=e.target.closest('[data-id]');if(b){deck[b.dataset.id]=((deck[b.dataset.id]||0)+1)%3;setup()}};
+const named=m=>m.replace(/^You:/,()=>FFA.presence.name()+':').replace(/^Rival:/,()=>foe+':').replace('Your King',()=>FFA.presence.name()+'’s King').replace('Rival King',()=>foe+'’s King').replace('you running',()=>FFA.presence.name()+' running').replace('the rival running',()=>foe+' running');
+FFA.builder.init(face,ids=>{$('#count').textContent=`${ids.length}/10 cards in your deck (at least 6)`;$('#play').disabled=$('#online').disabled=ids.length<6});
 const skills=()=>$('#skill').innerHTML=data.skills.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}: ${esc(k.text)}</option>`).join('');
 const ui={
   log(m){logs=[m,...logs].slice(0,5)},
@@ -47,10 +47,11 @@ function prompt_(name,t){
 }
 function render(){
   if(!g)return;
+  g.names=[FFA.presence.name(),foe];
   for(const p of[0,1]){
     const s=g.side[p];
     FFA.fx.set($('#side'+p),['king','heal','trap','def','c1','c2'].map(k=>{
-      if(k==='king')return`<div class="slot king"><img src="assets/crown.png" alt="King"><b>${s.hp/2} KHP${s.kingImmune?' 🛡':''}</b>${cooldown(s)}</div>`;
+      if(k==='king')return`<div class="slot king"><img src="assets/crown.png" alt="King"><b>${s.hp/2} KHP${s.kingImmune?' 🛡':''}</b><span class="kname">${esc(g.names[p])}</span>${cooldown(s)}</div>`;
       const c=s.board[k],label={heal:'+ heal',trap:'trap',def:'defense',c1:'combat 1',c2:'combat 2'}[k];
       let inner=`<img class="ghost" src="assets/${k==='heal'?'heal':k==='def'?'defense':k==='trap'?'trap':'brawler'}.png" alt="">${label}`;
       if(c)inner=p&&k==='trap'?'<span class="art">❓</span>Hidden trap':view(c,tags(c,/^c/.test(k)&&g.covered(p,k)?icon(g.st.defense_up?.icon||'🛡'):''));
@@ -65,16 +66,16 @@ function render(){
   $('#use').disabled=!mine||typeof sel!=='number'||g.def(s.hand[sel]).category!=='item';
   const t=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`;
   const clock=(label,v,low)=>`<span class="clock ${low?'low':''}"><small>${label}</small>${v}</span>`;
-  $('#info').innerHTML=clock(g.p?'Rival turn':'Your turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}</span>`;
+  $('#info').innerHTML=clock(esc(g.names[g.p])+'’s turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}</span>`;
   const r=g.side[1];
   FFA.fx.set($('#foe'),`<div class="mini ${r.deck.length?'':'empty'}"><small>Deck</small>${r.deck.length}</div><div class="fan">${'<i></i>'.repeat(r.hand.length)}</div><small>Hand ${r.hand.length}</small>`);
   for(const[id,k]of[['#a1','c1'],['#a2','c2']]){const c=s.board[k];if(c){const d=g.def(c);FFA.fx.set($(id),`<span class="thumb" data-c="${esc(d.category)}">${icon(d.art)}<small>${'♥'.repeat(c.hp)}</small></span><span>Attack: ${esc(d.name)}</span>`)}}
   const dk=$('#deck');dk.disabled=!mine||!g.canDraw(0);dk.innerHTML=`<b>Draw</b><span>${s.deck.length}</span>`;
   if(mode==='host')FFA.net.sync();
   FFA.fx.statuses(g);
-  FFA.fx.turn(g.p,turn);
-  $('#log').innerHTML=logs.map(m=>`<li>${esc(m)}</li>`).join('');
-  if(g.over){clearInterval(timer);$('#ask').close();FFA.fx.ending(g,setup);$('#info').textContent=`${g.over.winner?'The rival wins':'You win'} by ${g.over.why}.`;
+  FFA.fx.turn(g.p,turn,g.names[g.p]);
+  $('#log').innerHTML=logs.map(m=>`<li>${esc(named(m))}</li>`).join('');
+  if(g.over){clearInterval(timer);$('#ask').close();FFA.fx.ending(g,setup);$('#info').textContent=`${g.names[g.over.winner]} wins by ${named(g.over.why)}.`;
     if(g.over.why.startsWith('50')&&!g.over.shown){g.over.shown=1;const w=$('#wheel');w.classList.add('coin');w.style.transform=`rotate(${1800+(g.over.winner?270:90)}deg)`;$('#result').textContent='Left half: you. Right half: rival.'}}
 }
 async function endTurn(){
@@ -87,8 +88,8 @@ async function endTurn(){
   if(game!==g)return;
   if(!g.over){g.end();turn=45}busy=false;render();
 }
-const myIds=()=>Object.entries(deck).flatMap(([id,n])=>Array(n).fill(id));
-function board(){$('#setup').hidden=true;$('#game').hidden=false;$('#wheel').classList.remove('coin');logs=[];sel=null;busy=false;searching('')}
+const myIds=()=>FFA.builder.ids();
+function board(){FFA.presence.set('playing');$('#setup').hidden=true;$('#game').hidden=false;$('#wheel').classList.remove('coin');logs=[];sel=null;busy=false;searching('')}
 function launch(kind,decks,skills_,wire){
   mode=kind;board();turn=45;match=420;
   g=new FFA.Game(data,decks,skills_,ui);wire(g);g.start();render();
@@ -101,20 +102,24 @@ function launch(kind,decks,skills_,wire){
 }
 function start(){
   FFA.net.close();
-  const ids=myIds(),foe=shuffle(data.cards.flatMap(c=>[c.id,c.id])).slice(0,ids.length);
-  launch('bot',[ids,foe],[$('#skill').value,data.skills[Math.random()*data.skills.length|0].id],x=>FFA.fx.hook(x,render));
+  const ids=myIds(),cpu=shuffle(data.cards.map(c=>c.id)).slice(0,ids.length);foe='Bot';
+  launch('bot',[ids,cpu],[$('#skill').value,data.skills[Math.random()*data.skills.length|0].id],x=>FFA.fx.hook(x,render));
 }
 function searching(msg){$('#net').textContent=msg;$('#cancel').hidden=!msg}
 // What the online module is allowed to touch.
 const app={
   get g(){return g},get data(){return data},get deck(){return myIds()},get skill(){return $('#skill').value},
+  get name(){return FFA.presence.name()},set foe(n){foe=FFA.presence.clean(n)||'Rival'},
   get busy(){return busy},set busy(v){busy=v},get turn(){return turn},set turn(v){turn=v},get match(){return match},set match(v){match=v},
   render,launch,status:searching,prompt:prompt_,spin:r=>ui.spin(r),log:m=>{ui.log(m)},
   join(x){mode='guest';board();g=x;FFA.fx.reset();render()},
   leave(msg){setup();$('#net').textContent=msg}
 };
 $('#online').onclick=()=>FFA.net.start(app);
-$('#cancel').onclick=()=>{FFA.net.close();searching('')};
+$('#name').value=FFA.presence.saved();$('#name').placeholder=FFA.presence.name();
+$('#name').oninput=e=>FFA.presence.setName(e.target.value);
+FFA.presence.start();
+$('#cancel').onclick=()=>{FFA.net.close();FFA.presence.set('online');searching('')};
 $('#eye').onclick=e=>{e.stopPropagation();document.body.classList.toggle('scout')};
 $('#game').onclick=async e=>{
   const b=e.target.closest('button');if(!b||!g||g.p!==0||busy||g.over)return;
@@ -171,7 +176,7 @@ $('#play').onclick=start;$('#again').onclick=setup;
 const safe=f=>{try{f()}catch(e){alert('Excel tools need the SheetJS script (internet connection). '+e.message)}};
 $('#xlsx').onclick=()=>safe(()=>FFA.io.template(data,'xlsx'));
 $('#csv').onclick=()=>safe(()=>FFA.io.template(data,'csv'));
-$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{data=await FFA.io.import(f,data);deck={};skills();setup();$('#msg').textContent='Data loaded.'}catch(x){$('#msg').textContent=x.message}e.target.value=''};
-$('#reset').onclick=()=>{try{localStorage.removeItem(FFA.io.KEY)}catch(e){}data=structuredClone(DEFAULT_DATA);deck={};skills();setup()};
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{data=await FFA.io.import(f,data);FFA.builder.clear();skills();setup();$('#msg').textContent='Data loaded.'}catch(x){$('#msg').textContent=x.message}e.target.value=''};
+$('#reset').onclick=()=>{try{localStorage.removeItem(FFA.io.KEY)}catch(e){}data=structuredClone(DEFAULT_DATA);FFA.builder.clear();skills();setup()};
 skills();setup();
 })();

@@ -1,8 +1,10 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FFA card board</title>
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="fx.css">
 <h1>FFA</h1>
-<section id="setup"><p id="count"></p><p>Click a card to cycle 0, 1 or 2 copies.</p>
-<label>King skill <select id="skill"></select></label> <div class="menu"><button id="online">Find match</button> <button id="play">Play vs bot</button></div><p><span id="net"></span> <button id="cancel" hidden>Cancel</button></p>
+<section id="setup"><p id="count"></p><div class="lobby"><div><p><label>Your name <input id="name" maxlength="16" autocomplete="nickname"></label></p><label>King skill <select id="skill"></select></label> <div class="menu"><button id="online">Find match</button> <button id="play">Play vs bot</button></div><p><span id="net"></span> <button id="cancel" hidden>Cancel</button></p>
+</div><aside class="online"><h2>Players online</h2><ul id="who"></ul></aside></div>
+<h2>Your deck</h2><div id="slots"></div>
+<h2>Cards</h2><p>Drag a card into a slot, or tap it. Drop it on another card to replace it. One copy of each.</p>
 <div id="pool" class="row"></div>
 <h2>Card data</h2><button id="xlsx">Download .xlsx</button> <button id="csv">Download cards .csv</button> <label>Import <input id="file" type="file" accept=".xlsx,.csv,.json"></label> <button id="reset">Restore defaults</button><pre id="msg"></pre></section>
 <section id="game" hidden><p id="info"></p><div class="main"><div class="board"><button id="eye" title="Show or hide the rival side">👁</button><div id="foe"></div><div id="side1" class="side rival"></div><div id="side0" class="side"></div></div>
@@ -11,4 +13,4 @@
 <div class="tray"><button id="deck"></button><div id="hand" class="row"></div></div></section>
 <dialog id="ask"><form method="dialog"><p id="askText"></p><button value="yes">Spring trap</button> <button value="no">Keep it hidden</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="src/data/default.js"></script><script src="src/data/registries.js"></script><script src="src/engine/engine.js"></script><script src="src/engine/ai.js"></script><script src="src/io/excelSync.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script><script src="src/net/online.js"></script><script src="src/ui/fx.js"></script><script src="src/ui/ui.js"></script>
+<script src="src/data/default.js"></script><script src="src/data/registries.js"></script><script src="src/engine/engine.js"></script><script src="src/engine/ai.js"></script><script src="src/io/excelSync.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script><script src="src/net/online.js"></script><script src="src/ui/fx.js"></script><script src="src/ui/builder.js"></script><script src="src/net/presence.js"></script><script src="src/ui/ui.js"></script>

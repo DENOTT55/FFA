@@ -28,8 +28,10 @@ function ending(g,back){
   setTimeout(()=>{
     if(ended!==g)return;
     clear();
-    const d=el('over '+(win?'win':'lose'),`<h2>${win?'Victory!':'Defeat'}</h2><p></p><p>Your King ${g.side[0].hp/2} KHP, rival King ${g.side[1].hp/2} KHP</p><button>Back to deck selection</button>`);
-    d.querySelector('p').textContent=`Decided by ${g.over.why}.`;
+    const d=el('over '+(win?'win':'lose'),`<h2>${win?'Victory!':'Defeat'}</h2><p></p><p></p><button>Back to deck selection</button>`);
+    const[why,score]=d.querySelectorAll('p');
+    why.textContent=`${g.names[g.over.winner]} wins the match.`;
+    score.textContent=`${g.names[0]}: ${g.side[0].hp/2} KHP · ${g.names[1]}: ${g.side[1].hp/2} KHP`;
     for(let i=0;i<60;i++){const c=el('confetti','',undefined,undefined,d);c.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;background:${win?['#ffd23f','#6dff8d','#2f9bd8','#ff7f84'][i%4]:'#6a7385'}`}
     d.querySelector('button').onclick=back;
   },g.over.why.startsWith('50')?2600:1400);
@@ -129,11 +131,12 @@ FFA.fx={
     node.innerHTML=node._h=html;
     node.querySelectorAll('[data-uid]').forEach(c=>{const key=node.id+c.dataset.uid;if(!seen.has(key)){seen.add(key);c.classList.add('new')}});
   },
-  turn(p,left){
+  turn(p,left,name){
     document.body.style.setProperty('--time',left/45);
     if(p===last)return;
     last=p;document.body.classList.remove('scout');document.body.dataset.turn=p?'foe':'me';
-    el('fx banner',p?'Rival turn':'Your turn').addEventListener('animationend',e=>e.target.remove());
+    const banner=el('fx banner','');banner.textContent=name+'’s turn';
+    banner.addEventListener('animationend',e=>e.target.remove());
   },
   battle,snap,report,fizzle,
   async trap(g,card){trapped=true;await trapFx(g,card)},
