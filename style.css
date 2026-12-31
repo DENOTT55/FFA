@@ -1,0 +1,26 @@
+body{margin:0 auto;max-width:980px;padding:8px;font:14px system-ui,sans-serif;background:#fff;color:#000}
+h1,h2,.king b{font-family:Silkscreen,monospace}
+button,select{font:inherit;color:#000;background:#fff;border:3px solid #000;border-radius:6px;padding:4px 8px;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.card,.slot{width:128px;min-height:172px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:3px;font-size:11px;line-height:1.2}
+.card{justify-content:flex-start}
+.nm{align-self:flex-start;width:84px;text-align:left;min-height:28px}
+.ic{position:absolute;top:0;right:0;border:solid #000;border-width:0 0 2px 2px}
+img{width:28px;height:28px;object-fit:contain}
+.art{font-size:36px}.art img{width:64px;height:64px}
+.as{display:flex;margin-top:auto;width:100%}.as i{flex:1;font-style:normal;border-top:2px solid #000;font-size:10px;overflow-wrap:anywhere}.as i+i{border-left:2px solid #000}.as b,.fx b{display:block}
+.fx{margin-top:auto;border-top:2px solid;border-radius:50% 50% 0 0;width:100%;padding-top:6px}
+.on,.sel{background:#fff3b0;box-shadow:0 0 0 4px #ffc90e}em{font-weight:700}
+.tags{color:#ed1c24;font-size:15px}.tags img{width:20px;height:20px}
+.main{display:flex;gap:10px;flex-wrap:wrap}
+.side{display:grid;grid-template-columns:repeat(3,128px);gap:8px;border:6px solid #7f7f7f;padding:8px;justify-content:space-around;grid-template-areas:"def c1 c2" "heal king trap";grid-template-areas:"c1 c2 trap" "def king heal"}
+.rival{grid-template-areas:"heal king def" "trap c1 c2"}
+.king{grid-area:king}.heal{grid-area:heal}.trap{grid-area:trap}.def{grid-area:def}.c1{grid-area:c1}.c2{grid-area:c2}
+.king img{width:100px;height:76px}.ghost{width:56px;height:56px}
+.def{border-color:#555;border-style:double;border-width:6px}
+aside{width:200px;display:flex;flex-direction:column;gap:4px}
+.pointer{text-align:center;margin-bottom:-12px;z-index:1;font-size:22px}
+#wheel{aspect-ratio:1;border-radius:50%;border:8px solid #000;transition:transform 2s cubic-bezier(.2,.8,.2,1);background:conic-gradient(#c8bfe7 9deg,#99d9ea 0 81deg,#c8bfe7 0 99deg,#ff7f84 0 171deg,#c8bfe7 0 189deg,#99d9ea 0 261deg,#c8bfe7 0 279deg,#ff7f84 0 351deg,#c8bfe7 0)}
+#wheel.coin{background:conic-gradient(#99d9ea 180deg,#ff7f84 0)}
+#result{text-align:center;font-weight:700;margin:2px}
