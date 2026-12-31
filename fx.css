@@ -50,3 +50,33 @@ dialog{background:var(--cream);border:5px solid #141018;border-radius:14px;box-s
 @media(max-width:700px){body.playing{--ch:min(calc((100dvh - 250px)/5),30vw)}
 #game{grid-template-columns:1fr!important;grid-template-areas:"info" "board" "hand" "aside"!important}aside{flex-direction:row;flex-wrap:wrap;justify-content:center}aside button{font-size:11px;padding:2px 5px}#wheel{width:64px}#log,.pointer{display:none}.peek{display:none}}
 @media(prefers-reduced-motion:reduce){body::before,.king,.new,.fighter span{animation:none!important}}
+
+/* background and one-screen fixes */
+body{background:transparent}
+body.playing{box-sizing:border-box;height:100dvh;min-height:0;margin:0 auto;overflow:hidden}
+#game:not([hidden]){grid-template-columns:1fr 260px!important}
+/* clocks */
+#info{display:flex;justify-content:center;align-items:center;gap:14px;font-size:14px;padding-bottom:4px}
+.clock{background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:0 14px;min-width:120px;font-size:28px;box-shadow:0 0 0 3px var(--accent)}
+.clock small{display:block;font-size:10px}.clock.low{background:#e8404a;color:#fff;animation:beat 1s infinite}
+@keyframes beat{50%{scale:1.1}}
+/* big game buttons: only the usable ones show */
+aside{gap:8px;justify-content:center;padding:0 4px 6px}
+aside button{flex:none;min-height:min(68px,9dvh);font:700 16px/1.15 Silkscreen,monospace;border:4px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 #000,inset 0 4px 0 #fff6;animation:deal .3s}
+aside button:disabled{display:none}
+#a1,#a2{background:#ff7f84}#use{background:#ffc94a}#back{background:#99d9ea}#cast{background:#c59bff}
+#end{background:#6dde7a;font-size:22px}
+#again{min-height:0;font-size:11px;padding:3px;border-radius:8px;align-self:flex-end;box-shadow:0 3px 0 #000;order:9}
+#wheel{width:min(80%,20dvh)}#log{max-height:8dvh;overflow:hidden;flex:none}
+/* drag and drop */
+#hand .card,#side0 .card{touch-action:none;cursor:grab}
+#hand{min-height:var(--ch);border:3px dashed transparent;border-radius:12px}
+.drop{outline:4px dashed #6dff8d;outline-offset:2px}#hand.drop{border-color:#6dff8d;outline:0}
+.playing .ghostcard{position:fixed!important;translate:-50% -50%;rotate:4deg;z-index:45;pointer-events:none;box-shadow:0 18px 30px #000a}
+.dragging,.dragging *{cursor:grabbing!important}.dragging .peek{display:none}
+/* sprite depth: front row draws over, and larger than, back row */
+.fx.fighter.side0{z-index:22}.fx.fighter.side1{z-index:21}
+.fighter span{transform:translate(-50%,-100%)}.fighter.side0 span{font-size:calc(var(--ch)*.85)}.fighter.side1 span{font-size:calc(var(--ch)*.62)}
+.fighter::after{content:"";position:absolute;width:var(--cw);height:18px;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#000b,#0000);z-index:-1}
+@keyframes emerge{from{opacity:0;transform:translate(-50%,-45%) scale(.2)}}
+@media(max-width:700px){#game:not([hidden]){grid-template-columns:1fr!important}aside button{min-height:44px;font-size:12px;padding:4px 10px}#end{font-size:14px}.clock{font-size:20px;min-width:80px}.meta{display:none}}

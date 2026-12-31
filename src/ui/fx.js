@@ -34,7 +34,7 @@ function report(g,before){
 function fighter(p,k){
   const node=slot(p,k),art=node?.querySelector('.art');if(!art)return;
   const[x,y]=mid(node);
-  return el('fx fighter side'+p,`<span>${art.innerHTML}</span>`,x,y);
+  return el('fx fighter side'+p,`<span>${art.innerHTML}</span>`,x,y+node.offsetHeight*.3);
 }
 async function battle(g,render,attack,p,k){
   if(!g.canAttack(p,k))return;
@@ -48,6 +48,7 @@ async function battle(g,render,attack,p,k){
   el('fx big',word).addEventListener('animationend',e=>e.target.remove());
   const hurt=g.side[1-p].hp<before[1-p].hp||before[1-p].cards.some(o=>g.side[1-p].board[o.k]!==o.c||o.c.hp<o.hp);
   if(me&&hurt){
+    me.style.zIndex=24;
     const[x,y]=mid(me),[tx,ty]=target?mid(target):mid(slot(1-p,'king'));
     await me.animate([{translate:'0 0'},{translate:`${(x-tx)*.15}px ${(y-ty)*.15}px`,offset:.4},{translate:`${tx-x}px ${ty-y}px`,scale:1.4}],{duration:520,easing:'ease-in'}).finished;
     el('fx flash','').addEventListener('animationend',e=>e.target.remove());

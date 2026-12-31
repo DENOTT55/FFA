@@ -52,7 +52,9 @@ function render(){
   $('#back').disabled=!mine||typeof sel!=='string'||s.hand.length>=5;
   $('#use').disabled=!mine||typeof sel!=='number'||g.def(s.hand[sel]).category!=='item';
   const t=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`;
-  $('#info').textContent=`Turn ${g.full()}, ${g.p?'rival':'yours'}. ${turn}s left, match ${t(match)}. Deck ${s.deck.length} / rival ${g.side[1].deck.length}, rival hand ${g.side[1].hand.length}`;
+  const clock=(label,v,low)=>`<span class="clock ${low?'low':''}"><small>${label}</small>${v}</span>`;
+  $('#info').innerHTML=clock(g.p?'Rival turn':'Your turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}<br>Deck ${s.deck.length} vs ${g.side[1].deck.length}, rival hand ${g.side[1].hand.length}</span>`;
+  for(const[id,k]of[['#a1','c1'],['#a2','c2']])$(id).textContent=s.board[k]?`Attack: ${g.def(s.board[k]).name}`:'Attack';
   FFA.fx.turn(g.p,turn);
   $('#log').innerHTML=logs.map(m=>`<li>${esc(m)}</li>`).join('');
   if(g.over){clearInterval(timer);$('#info').textContent=`${g.over.winner?'The rival wins':'You win'} by ${g.over.why}.`;
@@ -86,6 +88,44 @@ $('#game').onclick=async e=>{
   else if(b.id==='a1'||b.id==='a2'){const game=g;busy=true;sel=null;render();await g.attack(0,b.id==='a1'?'c1':'c2');if(game!==g)return;busy=false;if(turn<=0)return endTurn()}
   render();
 };
+let drag=null,dragged=false;
+const myTurn=()=>g&&!g.over&&g.p===0&&!busy;
+$('#game').addEventListener('pointerdown',e=>{
+  dragged=false;
+  const c=e.target.closest('#hand .card,#side0 .card');
+  if(!c||!myTurn()||e.button>0)return;
+  const from=c.dataset.i!==undefined?+c.dataset.i:c.dataset.k;
+  drag={c,from,uid:+c.dataset.uid,x:e.clientX,y:e.clientY};
+});
+function stopDrag(){drag?.ghost?.remove();drag=null;document.body.classList.remove('dragging');document.querySelectorAll('.drop').forEach(n=>n.classList.remove('drop'))}
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.ghost){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+    const h=drag.ghost=drag.c.cloneNode(true);h.classList.remove('new','sel');h.classList.add('ghostcard');document.body.append(h);document.body.classList.add('dragging');
+    const card=typeof drag.from==='number'?g.side[0].hand[drag.from]:g.side[0].board[drag.from];
+    if(g.def(card).category==='item')$('.board').classList.add('drop');
+    else document.querySelectorAll('#side0 button[data-k]').forEach(n=>{if(!g.side[0].board[n.dataset.k]&&g.canPlace(card,n.dataset.k))n.classList.add('drop')});
+    if(typeof drag.from==='string'&&g.side[0].hand.length<5)$('#hand').classList.add('drop');
+  }
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+});
+document.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  const{ghost,from,uid}=drag;stopDrag();
+  if(!ghost)return;
+  dragged=true;setTimeout(()=>dragged=false);
+  const card=myTurn()&&(typeof from==='number'?g.side[0].hand[from]:g.side[0].board[from]);
+  if(!card||card.uid!==uid)return;
+  const at=document.elementFromPoint(e.clientX,e.clientY);if(!at)return;
+  if(typeof from==='number'&&g.def(card).category==='item'){if(at.closest('.board'))g.item(0,from)}
+  else if(at.closest('#hand'))g.move(0,from,'hand');
+  else{const s=at.closest('#side0 [data-k]');if(s)g.move(0,from,s.dataset.k)}
+  sel=null;render();
+});
+document.addEventListener('pointercancel',stopDrag);
+document.addEventListener('dragstart',e=>e.preventDefault());
+document.addEventListener('click',e=>{if(dragged){dragged=false;e.stopPropagation()}},true);
 $('#play').onclick=start;$('#again').onclick=setup;
 const safe=f=>{try{f()}catch(e){alert('Excel tools need the SheetJS script (internet connection). '+e.message)}};
 $('#xlsx').onclick=()=>safe(()=>FFA.io.template(data,'xlsx'));
