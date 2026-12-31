@@ -38,7 +38,7 @@ FFA.Game=class{
     else if(s.board[to]||!this.canPlace(c,to))return false;
     this.shift(c,from,to);
     h?s.hand.splice(from,1):delete s.board[from];
-    to==='hand'?s.hand.push(c):s.board[to]=c;return true;
+    to==='hand'?s.hand.push(c):s.board[to]=c;this.check();return true;
   }
   // Only a direct move between combat slots shakes off clearOnMove statuses (no hand or heal shortcut).
   shift(c,from,to){const f=k=>k==='c1'||k==='c2';if(f(from)&&f(to))for(const k in c.st)if(+this.st[k].clearOnMove)delete c.st[k]}
@@ -107,7 +107,9 @@ FFA.Game=class{
   score(p){const s=this.side[p];return[s.hp,s.deck.length,Object.keys(s.board).length,s.hand.length]}
   check(timeUp){
     if(this.over)return;
-    if(!timeUp&&this.side.every(s=>s.hp>0))return;
+    const dry=this.side.map(s=>!s.deck.length&&!s.hand.length),kings=this.side.every(s=>s.hp>0);
+    if(kings&&dry[0]!==dry[1]){this.over={winner:dry[0]?1:0,why:dry[0]?'you running out of cards':'the rival running out of cards'};return}
+    if(!timeUp&&kings&&!dry[0])return;
     const a=this.score(0),b=this.score(1),i=a.findIndex((v,i)=>v!==b[i]);
     this.over=i<0?{winner:Math.random()<.5?0:1,why:'50/50 roulette'}:{winner:a[i]>b[i]?0:1,why:['King health','cards in deck','cards on board','cards in hand'][i]};
   }

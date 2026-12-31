@@ -1,7 +1,7 @@
 // Visual layer only: watches the game and animates it. Rules stay in src/engine.
 (()=>{
 const $=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let seen=new Set(),last=null,run=0,had=new Map(),ended=null;
+let trapped=false,seen=new Set(),last=null,run=0,had=new Map(),ended=null;
 const COLORS={poison:'#a349a4',atk_up:'#b5e61d',atk_down:'#ed1c24',dizzy:'#99d9ea',defense_up:'#c3c3c3',immune:'#ffd23f'};
 function aura(node,st,id){
   const[x,y]=mid(node),c=COLORS[id]||'#fff';
@@ -74,24 +74,43 @@ async function battle(g,render,attack,p,k){
   if(id!==run)return;
   const me=fighter(p,k),foes=['c1','c2'].map(x=>fighter(1-p,x)),target=foes[k==='c1'?0:1]||foes[0]||foes[1];
   const before=snap(g);
+  trapped=false;
   await attack(p,k);
   if(id!==run)return;
-  const word=$('#result').textContent.toUpperCase();
-  el('fx big',word).addEventListener('animationend',e=>e.target.remove());
-  const hurt=g.side[1-p].hp<before[1-p].hp||before[1-p].cards.some(o=>g.side[1-p].board[o.k]!==o.c||o.c.hp<o.hp);
-  if(me&&hurt){
-    me.style.zIndex=24;
-    const[x,y]=mid(me),[tx,ty]=target?mid(target):mid(slot(1-p,'king'));
-    await me.animate([{translate:'0 0'},{translate:`${(x-tx)*.15}px ${(y-ty)*.15}px`,offset:.4},{translate:`${tx-x}px ${ty-y}px`,scale:1.4}],{duration:520,easing:'ease-in'}).finished;
-    el('fx flash','').addEventListener('animationend',e=>e.target.remove());
-    target?.classList.add('hit');
+  if(trapped){
+    // Caught: the attacker never leaves its spot.
+    if(me){
+      pop(slot(p,k),'TRAPPED!','bad');me.classList.add('caught');
+      await me.animate([0,-14,14,-10,10,-5,0].map((v,n)=>({translate:v+'px 0',rotate:v+'deg',scale:n%2?.92:1})),{duration:900}).finished;
+    }
+    report(g,before);
+  }else{
+    const foe=g.side[1-p],hurt=foe.hp<before[1-p].hp||before[1-p].cards.some(o=>o.k!=='trap'&&(foe.board[o.k]!==o.c||o.c.hp<o.hp));
+    if(me&&hurt){
+      me.style.zIndex=24;
+      const[x,y]=mid(me),[tx,ty]=target?mid(target):mid(slot(1-p,'king'));
+      await me.animate([{translate:'0 0'},{translate:`${(x-tx)*.15}px ${(y-ty)*.15}px`,offset:.4},{translate:`${tx-x}px ${ty-y}px`,scale:1.4}],{duration:520,easing:'ease-in'}).finished;
+      el('fx flash','').addEventListener('animationend',e=>e.target.remove());
+      target?.classList.add('hit');
+    }
+    if(!report(g,before))pop(slot(1-p,'c1'),'NO EFFECT','st');
   }
-  if(!report(g,before))pop(slot(1-p,'c1'),'NO EFFECT','st');
   render();await wait(800);
   if(id===run)clear();
 }
 function clear(){document.querySelectorAll('.fx.fighter,.fx.pop,.fx.big').forEach(e=>e.remove());document.body.classList.remove('battle')}
 FFA.fx={
+  letter(key){
+    document.querySelectorAll('.letter').forEach(e=>e.remove());
+    el('fx letter k'+key,key.toUpperCase()+(key==='f'?'<small>Miss</small>':'')).addEventListener('animationend',e=>e.target.remove());
+  },
+  drawn(uid){
+    const card=$(`#hand [data-uid="${uid}"]`),deck=$('#deck');if(!card)return;
+    card.classList.remove('new');
+    const[x,y]=mid(card),[dx,dy]=mid(deck);
+    deck.animate([{scale:1},{scale:.88,rotate:'-5deg'},{scale:1.1},{scale:1}],{duration:350});
+    card.animate([{translate:`${dx-x}px ${dy-y}px`,scale:.7,transform:'perspective(600px) rotateY(180deg)'},{translate:`${(dx-x)/2}px ${(dy-y)/2-110}px`,scale:1.3,transform:'perspective(600px) rotateY(60deg)',offset:.55},{translate:'0 0',scale:1,transform:'none'}],{duration:600,easing:'ease-out'});
+  },
   ending,
   statuses(g){
     g.side.forEach((s,p)=>{
@@ -119,7 +138,7 @@ FFA.fx={
   hook(g,render){
     seen=new Set();had=new Map();last=null;
     const ask=g.ui.askTrap;
-    g.ui={...g.ui,askTrap:async(p,t,d)=>{const yes=await ask(p,t,d);if(yes)await trapFx(g,t);return yes}};document.body.classList.add('playing');
+    g.ui={...g.ui,askTrap:async(p,t,d)=>{const yes=await ask(p,t,d);if(yes){trapped=true;await trapFx(g,t)}return yes}};document.body.classList.add('playing');
     ['side0','side1','hand'].forEach(i=>$('#'+i)._h=null);
     const attack=g.attack.bind(g);g.attack=(p,k)=>battle(g,render,attack,p,k);
     for(const name of['item','cast']){const f=g[name].bind(g);g[name]=(...a)=>{
@@ -128,14 +147,25 @@ FFA.fx={
   },
   clear(){run++;last=null;ended=null;document.querySelectorAll('.over,.trapfx,.aura').forEach(e=>e.remove());clear();document.body.classList.remove('playing');delete document.body.dataset.turn}
 };
-const peek=el('peek card','');peek.hidden=true;
+const peek=el('peek card','');
+let shown=null,wait_=0;
+function hide(){clearTimeout(wait_);shown=null;peek.classList.remove('show')}
 document.addEventListener('mousemove',e=>{
-  const c=e.target.closest?.('.card');
-  peek.hidden=!c||!document.body.classList.contains('playing')||document.body.classList.contains('battle');
-  if(!c)return;
-  const r=c.getBoundingClientRect();
-  c.style.setProperty('--rx',`${(.5-(e.clientY-r.top)/r.height)*18}deg`);
-  c.style.setProperty('--ry',`${((e.clientX-r.left)/r.width-.5)*18}deg`);
-  if(!peek.hidden){peek.innerHTML=c.innerHTML;peek.classList.toggle('left',e.clientX>innerWidth/2)}
+  const c=e.target.closest?.('.card'),b=document.body.classList;
+  if(c){
+    const r=c.getBoundingClientRect();
+    c.style.setProperty('--rx',`${(.5-(e.clientY-r.top)/r.height)*18}deg`);
+    c.style.setProperty('--ry',`${((e.clientX-r.left)/r.width-.5)*18}deg`);
+  }
+  if(!c||!b.contains('playing')||b.contains('battle')||b.contains('dragging'))return hide();
+  if(c.innerHTML===shown)return;
+  clearTimeout(wait_);shown=c.innerHTML;
+  wait_=setTimeout(()=>{
+    peek.innerHTML=shown;
+    // Always the same place: just left of the board, vertically centred.
+    peek.style.left=Math.max(8,$('.board').getBoundingClientRect().left-270)+'px';
+    peek.classList.add('show');
+  },180);
 });
+document.addEventListener('pointerdown',hide);
 })();

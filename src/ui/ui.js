@@ -26,7 +26,7 @@ const ui={
   async spin(){
     const r=Math.random()*360,key=[[9,'f'],[81,'S'],[99,'f'],[171,'A'],[189,'f'],[261,'S'],[279,'f'],[351,'A'],[360,'f']].find(x=>r<x[0])[1];
     rot+=1440+((360-r-rot%360)+360)%360;$('#wheel').style.transform=`rotate(${rot}deg)`;
-    await wait(2100);$('#result').textContent=key==='f'?'f, miss':key;return key;
+    await wait(2100);$('#result').textContent=key==='f'?'f, miss':key;FFA.fx.letter(key);await wait(700);return key;
   },
   askTrap(p,t,attacker){
     if(p===1)return Promise.resolve(true);
@@ -58,7 +58,9 @@ function render(){
   $('#use').disabled=!mine||typeof sel!=='number'||g.def(s.hand[sel]).category!=='item';
   const t=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`;
   const clock=(label,v,low)=>`<span class="clock ${low?'low':''}"><small>${label}</small>${v}</span>`;
-  $('#info').innerHTML=clock(g.p?'Rival turn':'Your turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}<br>Deck ${s.deck.length} vs ${g.side[1].deck.length}, rival hand ${g.side[1].hand.length}</span>`;
+  $('#info').innerHTML=clock(g.p?'Rival turn':'Your turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}</span>`;
+  const r=g.side[1];
+  FFA.fx.set($('#foe'),`<div class="mini ${r.deck.length?'':'empty'}"><small>Deck</small>${r.deck.length}</div><div class="fan">${'<i></i>'.repeat(r.hand.length)}</div><small>Hand ${r.hand.length}</small>`);
   for(const[id,k]of[['#a1','c1'],['#a2','c2']])$(id).textContent=s.board[k]?`Attack: ${g.def(s.board[k]).name}`:'Attack';
   const dk=$('#deck');dk.disabled=!mine||!g.canDraw(0);dk.innerHTML=`<b>Draw</b><span>${s.deck.length}</span>`;
   FFA.fx.statuses(g);
@@ -91,7 +93,7 @@ $('#game').onclick=async e=>{
   else if(b.id==='back'){g.move(0,sel,'hand');sel=null}
   else if(b.id==='use'){g.item(0,sel);sel=null}
   else if(b.id==='cast')g.cast(0);
-  else if(b.id==='deck')g.manualDraw(0);
+  else if(b.id==='deck'){const n=g.side[0].hand.length;g.manualDraw(0);render();const c=g.side[0].hand[n];if(c)FFA.fx.drawn(c.uid);return}
   else if(b.id==='end')return endTurn();
   else if(b.id==='a1'||b.id==='a2'){const game=g;busy=true;sel=null;render();await g.attack(0,b.id==='a1'?'c1':'c2');if(game!==g)return;busy=false;if(turn<=0)return endTurn()}
   render();
