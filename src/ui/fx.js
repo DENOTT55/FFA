@@ -39,7 +39,7 @@ function el(cls,html,x,y,parent=document.body){
   if(x!==undefined){e.style.left=x+'px';e.style.top=y+'px'}
   parent.append(e);return e;
 }
-const mid=n=>{const r=n.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+const mid=n=>{const r=n.getBoundingClientRect();if(!r.width)return[innerWidth/2,innerHeight*.18];return[r.left+r.width/2,r.top+r.height/2]};
 const slot=(p,k)=>$(`#side${p} [data-k="${k}"]`)||$(`#side${p} .king`);
 function pop(node,text,cls=''){
   const[x,y]=mid(node),e=el('fx pop '+cls,text,x,y);setTimeout(()=>e.remove(),1300);
@@ -132,18 +132,20 @@ FFA.fx={
   turn(p,left){
     document.body.style.setProperty('--time',left/45);
     if(p===last)return;
-    last=p;document.body.dataset.turn=p?'foe':'me';
+    last=p;document.body.classList.remove('scout');document.body.dataset.turn=p?'foe':'me';
     el('fx banner',p?'Rival turn':'Your turn').addEventListener('animationend',e=>e.target.remove());
   },
+  battle,snap,report,fizzle,
+  async trap(g,card){trapped=true;await trapFx(g,card)},
+  reset(){seen=new Set();had=new Map();last=null;document.body.classList.add('playing');['side0','side1','hand','foe','a1','a2'].forEach(i=>$('#'+i)._h=null)},
   hook(g,render){
-    seen=new Set();had=new Map();last=null;
+    FFA.fx.reset();
     const ask=g.ui.askTrap;
-    g.ui={...g.ui,askTrap:async(p,t,d)=>{const yes=await ask(p,t,d);if(yes){trapped=true;await trapFx(g,t)}return yes}};document.body.classList.add('playing');
-    ['side0','side1','hand'].forEach(i=>$('#'+i)._h=null);
+    g.ui={...g.ui,askTrap:async(p,t,d)=>{const yes=await ask(p,t,d);if(yes){trapped=true;await trapFx(g,t)}return yes}};
     const attack=g.attack.bind(g);g.attack=(p,k)=>battle(g,render,attack,p,k);
     for(const name of['item','cast']){const f=g[name].bind(g);g[name]=(...a)=>{
       const p=a[0],ok=name!=='cast'||(g.ready(p)&&!g.over),b=snap(g),before=state(g);
-      f(...a);const dud=name==='cast'&&ok&&state(g)===before;render();report(g,b);if(dud)fizzle(p)}}
+      f(...a);const dud=name==='cast'&&ok&&state(g)===before;render();report(g,b);if(dud)fizzle(p);return dud}}
   },
   clear(){run++;last=null;ended=null;document.querySelectorAll('.over,.trapfx,.aura').forEach(e=>e.remove());clear();document.body.classList.remove('playing');delete document.body.dataset.turn}
 };

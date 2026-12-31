@@ -174,3 +174,17 @@ body.playing{--ch:min(calc((100dvh - 100px)/3),11.5vw);padding:3px}
 .clock{font-size:16px;padding:0 8px;min-width:70px;display:flex;gap:6px;align-items:center}
 aside{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:5px;overflow-y:auto}
 aside button{min-height:38px;font-size:10px;border-radius:10px;border-width:3px}#wheel{width:56px}#result{display:none}#hand{margin:0}}
+
+/* hearts and statuses sit in a row under the art, on every screen */
+.playing .side .card .tags,.playing #hand .card .tags{position:static;text-align:center;line-height:1.2}
+.playing .side .card .nm,.playing #hand .card .nm{min-height:0}
+.playing .side .card .art,.playing #hand .card .art{flex:none}
+/* menu */
+.menu{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.menu button{font:700 20px Silkscreen,monospace;padding:12px 22px;border-radius:14px}#online{background:#99d9ea}#play{background:#6dde7a}
+#eye{display:none}
+/* phone upright: on your turn only your side shows, enlarged; the eye brings the rival back */
+@media(max-width:700px) and (orientation:portrait){
+.menu button{flex:1}#play{position:static;width:auto;margin:0}.menu{position:sticky;bottom:8px;z-index:5}
+[data-turn=me] #eye{display:block;position:absolute;right:-4px;top:-6px;z-index:6;font-size:20px;padding:2px 10px}
+body[data-turn=me]:not(.battle):not(.scout) :is(#side1,#foe){display:none}
+body[data-turn=me]:not(.battle):not(.scout) #side0{--ch:min(calc((100dvh - 320px)/3),34vw);--cw:calc(var(--ch)*.76);margin-top:34px}}
