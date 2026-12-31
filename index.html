@@ -1,14 +1,14 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FFA card board</title>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="fx.css">
 <h1>FFA</h1>
 <section id="setup"><p id="count"></p><p>Click a card to cycle 0, 1 or 2 copies.</p>
 <label>King skill <select id="skill"></select></label> <button id="play">Start match</button>
 <div id="pool" class="row"></div>
 <h2>Card data</h2><button id="xlsx">Download .xlsx</button> <button id="csv">Download cards .csv</button> <label>Import <input id="file" type="file" accept=".xlsx,.csv,.json"></label> <button id="reset">Restore defaults</button><pre id="msg"></pre></section>
-<section id="game" hidden><p id="info"></p><div class="main"><div><div id="side1" class="side rival"></div><div id="side0" class="side"></div></div>
+<section id="game" hidden><p id="info"></p><div class="main"><div class="board"><div id="side1" class="side rival"></div><div id="side0" class="side"></div></div>
 <aside><div class="pointer">▼</div><div id="wheel"></div><p id="result"></p>
 <button id="a1">Attack with 1</button><button id="a2">Attack with 2</button><button id="use">Use item</button><button id="back">Return to hand</button><button id="cast"></button><button id="end">End turn</button><button id="again">Change deck</button><ul id="log"></ul></aside></div>
 <div id="hand" class="row"></div></section>
 <dialog id="ask"><form method="dialog"><p id="askText"></p><button value="yes">Spring trap</button> <button value="no">Keep it hidden</button></form></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="src/data/default.js"></script><script src="src/data/registries.js"></script><script src="src/engine/engine.js"></script><script src="src/engine/ai.js"></script><script src="src/io/excelSync.js"></script><script src="src/ui/ui.js"></script>
+<script src="src/data/default.js"></script><script src="src/data/registries.js"></script><script src="src/engine/engine.js"></script><script src="src/engine/ai.js"></script><script src="src/io/excelSync.js"></script><script src="src/ui/fx.js"></script><script src="src/ui/ui.js"></script>

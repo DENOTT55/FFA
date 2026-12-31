@@ -1,0 +1,52 @@
+:root{--cream:#fff8e7;--ink:#141018;--accent:#2f9bd8}
+html{background:#12101c}
+body{max-width:1100px;color:var(--cream);min-height:100dvh}
+body[data-turn=foe]{--accent:#e8404a}
+body::before{content:"";position:fixed;inset:-60%;z-index:-2;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--accent) 35%,#14202a) 0 12deg,#181526 24deg 36deg);filter:blur(26px);animation:swirl 90s linear infinite}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(#0000 0 2px,#0002 2px 4px);box-shadow:inset 0 0 130px #000c}
+h1{text-align:center;font-size:56px;margin:8px;text-shadow:4px 4px 0 #e8404a,8px 8px 0 #000}
+button,select{color:var(--ink);background:var(--cream);box-shadow:0 4px 0 #000;transition:transform .12s,filter .12s}
+button:not(:disabled):hover{transform:translateY(-3px);filter:brightness(1.08)}
+.card{--c:#9aa0aa;color:var(--ink);background:var(--cream);border:3px solid var(--ink);border-radius:10px;box-shadow:inset 0 0 0 3px var(--c),0 5px 0 #0009;overflow:hidden}
+.card:hover{transform:perspective(500px) translateY(-5px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.04)!important;z-index:3}
+.card:has([data-c=brawler]){--c:#ff7f84}.card:has([data-c=danger]){--c:#b06ad0}.card:has([data-c=destructive]){--c:#ff9b2f}.card:has([data-c=defense]){--c:#99b4c8}.card:has([data-c=trap]){--c:#6f7b52}.card:has([data-c=item]){--c:#e8b453}
+.band{position:absolute;inset:0 0 auto;height:2.8em;background:var(--c);opacity:.45}
+.nm,.ic,.art,.as,.fx,.tags{position:relative}.ic{position:absolute}
+.art{filter:drop-shadow(2px 0 #fff) drop-shadow(-2px 0 #fff) drop-shadow(0 4px 2px #0007)}
+.sel,.on{background:#fff3b0;box-shadow:0 0 0 4px #ffc90e,0 0 22px #ffc90e}
+.new{animation:deal .4s cubic-bezier(.2,1.5,.4,1)}
+body.playing{padding:4px}body.playing h1{display:none}
+body.playing{--ch:min(calc((100dvh - 130px)/5),21vw);--cw:calc(var(--ch)*.76)}
+#game:not([hidden]){display:grid;grid-template:"info info" auto "main main" 1fr/1fr;height:calc(100dvh - 8px)}
+#game{grid-template-columns:1fr 210px!important;grid-template-areas:"info info" "board aside" "hand aside"!important;grid-template-rows:auto auto 1fr!important;column-gap:10px}
+.main{display:contents}.board{grid-area:board;justify-self:center;transition:transform .5s;transform-origin:50% 70%}
+aside{grid-area:aside;width:auto;min-height:0;overflow:hidden}#hand{grid-area:hand;justify-content:center;flex-wrap:nowrap;margin:6px 0 0;align-self:end}
+#info{grid-area:info;margin:0 0 4px;text-align:center;font-family:Silkscreen,monospace;font-size:12px;border-bottom:4px solid;border-image:linear-gradient(90deg,var(--accent) calc(var(--time)*100%),#0006 0) 1}
+.playing .card,.playing .slot{width:var(--cw);height:var(--ch);min-height:0;font-size:calc(var(--ch)*.068);padding:3px}
+.playing .card img{width:2.4em;height:2.4em}.playing .art{font-size:3.2em;line-height:1}.playing .card .art img{width:1.6em;height:1.6em}
+.playing .nm{width:70%;min-height:2.4em}.playing .as i{font-size:.85em;max-height:5em;overflow:hidden}.playing .tags{position:absolute;top:2.8em;left:4px}
+.side{grid-template-columns:repeat(3,var(--cw));column-gap:calc(var(--cw)*.35);row-gap:6px;border:3px solid #fff3;border-radius:14px;background:#0005;padding:5px 14px;margin-bottom:4px;transition:.4s}
+.slot{color:#fffb;background:#0006;border-style:dashed;border-color:#fff7}.slot.card{color:var(--ink);background:var(--cream);border-style:solid;border-color:var(--ink)}.slot.card.sel{background:#fff3b0}
+.king{color:#ffd23f;border-style:solid;border-color:#ffd23f;animation:glow 2.4s ease-in-out infinite}.playing .king img{width:80%;height:55%}.king b{font-size:1.3em}
+[data-turn=me] #side0,[data-turn=foe] #side1{border-color:var(--accent);box-shadow:0 0 26px var(--accent)}
+[data-turn=me] #side1,[data-turn=foe] #side0,[data-turn=foe] #hand{filter:brightness(.65)}
+#wheel{width:min(100%,24dvh);align-self:center;flex:none}#log{font-size:11px;padding-left:14px;margin:4px 0}
+.battle .board{transform:perspective(900px) rotateX(30deg) scale(.96)}.battle #side0,.battle #side1{filter:none}.battle #hand{opacity:.3}
+.fx{pointer-events:none}.fx.fighter,.fx.pop,.fx.bit,.fx.big,.fx.banner,.fx.flash{position:fixed;z-index:20;margin:0;border:0;width:auto;padding:0}
+.fighter{translate:0 0}.fighter span{position:absolute;display:block;transform:translate(-50%,-85%);font-size:calc(var(--ch)*.9);line-height:1;animation:emerge .5s cubic-bezier(.2,1.7,.4,1),bob 1s .5s ease-in-out infinite alternate;filter:drop-shadow(3px 0 #fff) drop-shadow(-3px 0 #fff) drop-shadow(0 18px 6px #000a)}
+.fighter img{width:1em;height:1em}.fighter.hit span{animation:hit .5s}
+.pop{translate:-50% -50%;font:700 30px Silkscreen,monospace;white-space:nowrap;text-shadow:3px 3px 0 #000;color:#fff;animation:pop 1.3s forwards;z-index:30!important}
+.bit{width:9px!important;height:9px;background:#fff}.bad{color:#ff5a62}.good{color:#6dff8d}.st{color:#d9a6ff}.bit.bad{background:#ff5a62}.bit.good{background:#6dff8d}
+.big,.banner{left:50%;top:45%;translate:-50% -50%;font:700 clamp(36px,9vw,92px) Silkscreen,monospace;white-space:nowrap;color:var(--cream);text-shadow:5px 5px 0 var(--accent),10px 10px 0 #000;animation:slam 1.2s forwards}
+.fx.banner{left:0;right:0;translate:0 -50%;text-align:center;background:#000a;border-block:6px solid var(--accent)}
+.fx.flash{inset:0;width:100%;background:#fff;animation:flash .3s forwards}
+.peek{position:fixed;left:auto;right:12px;top:12px;width:230px!important;height:320px!important;font-size:13px!important;z-index:40;pointer-events:none}.peek.left{right:auto;left:12px}.peek[hidden]{display:none}.peek .art{font-size:90px!important}
+dialog{background:var(--cream);border:5px solid #141018;border-radius:14px;box-shadow:0 0 60px #e8404a}
+@keyframes swirl{to{rotate:360deg}}@keyframes deal{from{opacity:0;translate:0 40px;rotate:-12deg;scale:.6}}
+@keyframes glow{50%{box-shadow:0 0 20px #ffd23f}}@keyframes emerge{from{opacity:0;transform:translate(-50%,-30%) scale(.2)}}
+@keyframes bob{to{margin-top:-10px;rotate:4deg}}@keyframes hit{25%{rotate:-25deg;filter:brightness(4)}60%{rotate:18deg}}
+@keyframes pop{0%{scale:.2}20%{scale:1.5;rotate:-10deg}35%{scale:1}100%{margin-top:-60px;opacity:0}}
+@keyframes slam{0%{opacity:0;scale:3}20%{opacity:1;scale:1}80%{opacity:1}100%{opacity:0;scale:.9}}@keyframes flash{to{opacity:0}}
+@media(max-width:700px){body.playing{--ch:min(calc((100dvh - 250px)/5),30vw)}
+#game{grid-template-columns:1fr!important;grid-template-areas:"info" "board" "hand" "aside"!important}aside{flex-direction:row;flex-wrap:wrap;justify-content:center}aside button{font-size:11px;padding:2px 5px}#wheel{width:64px}#log,.pointer{display:none}.peek{display:none}}
+@media(prefers-reduced-motion:reduce){body::before,.king,.new,.fighter span{animation:none!important}}

@@ -5,12 +5,13 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 const icon=v=>/[./]/.test(v)?`<img src="${esc(v)}" alt="">`:esc(v);
 function face(c,cat){
   const combat=+cat.combat;
-  return`<b class="nm">${esc(c.name)}</b><span class="ic" title="${esc(cat.name)}">${icon(cat.icon)}</span><span class="art">${icon(c.art)}</span>`+
+  return`<s class="band" data-c="${esc(cat.id)}"></s><b class="nm">${esc(c.name)}</b><span class="ic" title="${esc(cat.name)}">${icon(cat.icon)}</span><span class="art">${icon(c.art)}</span>`+
   (combat?`<span class="as">${['A','S','f'].filter(k=>k!=='f'||c.f_effects).map(k=>`<i><b>${k} ${esc(c[k+'_name'])}</b>${esc(c[k+'_text'])}</i>`).join('')}</span>`
   :`<span class="fx"><b>${esc(c.A_name||(c.coverBoth==1?'Guards both':'Guards slot 1'))}</b>${esc(c.A_text||`Blocks ${c.block} damage, 2 uses.`)}</span>`);
 }
 const view=(c,extra='')=>face(g.def(c),g.catOf(c))+extra;
 function setup(){
+  FFA.fx.clear();
   clearInterval(timer);g=null;const n=Object.values(deck).reduce((a,b)=>a+b,0);
   $('#game').hidden=true;$('#setup').hidden=false;
   $('#pool').innerHTML=data.cards.map(c=>`<button class="card ${deck[c.id]?'on':''}" data-id="${esc(c.id)}">${face(c,data.categories.find(k=>k.id===c.category))}${deck[c.id]?`<em>×${deck[c.id]}</em>`:''}</button>`).join('');
@@ -36,15 +37,15 @@ function render(){
   if(!g)return;
   for(const p of[0,1]){
     const s=g.side[p];
-    $('#side'+p).innerHTML=['king','heal','trap','def','c1','c2'].map(k=>{
+    FFA.fx.set($('#side'+p),['king','heal','trap','def','c1','c2'].map(k=>{
       if(k==='king')return`<div class="slot king"><img src="assets/crown.png" alt="King"><b>${s.hp/2} KHP${s.kingImmune?' 🛡':''}</b></div>`;
       const c=s.board[k],label={heal:'+ heal',trap:'trap',def:'defense',c1:'combat 1',c2:'combat 2'}[k];
       let inner=`<img class="ghost" src="assets/${k==='heal'?'heal':k==='def'?'defense':k==='trap'?'trap':'brawler'}.png" alt="">${label}`;
       if(c)inner=p&&k==='trap'?'<span class="art">❓</span>Hidden trap':view(c,`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${/^c/.test(k)&&g.covered(p,k)?icon(g.st.defense_up?.icon||'🛡'):''}</span>`);
-      return`<button class="slot ${k} ${c?'card':''} ${!p&&sel===k?'sel':''}" data-p="${p}" data-k="${k}">${inner}</button>`}).join('');
+      return`<button class="slot ${k} ${c?'card':''} ${!p&&sel===k?'sel':''}" data-p="${p}" data-k="${k}" ${c?`data-uid="${c.uid}"`:''}>${inner}</button>`}).join(''));
   }
   const s=g.side[0],mine=g.p===0&&!busy&&!g.over;
-  $('#hand').innerHTML=s.hand.map((c,i)=>`<button class="card ${sel===i?'sel':''}" data-i="${i}">${view(c)}</button>`).join('');
+  FFA.fx.set($('#hand'),s.hand.map((c,i)=>`<button class="card ${sel===i?'sel':''}" data-i="${i}" data-uid="${c.uid}">${view(c)}</button>`).join(''));
   $('#a1').disabled=!mine||!g.canAttack(0,'c1');$('#a2').disabled=!mine||!g.canAttack(0,'c2');
   $('#cast').disabled=!mine||!g.ready(0);$('#cast').textContent=g.skill[s.skill].name;
   $('#end').disabled=!mine;
@@ -52,6 +53,7 @@ function render(){
   $('#use').disabled=!mine||typeof sel!=='number'||g.def(s.hand[sel]).category!=='item';
   const t=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`;
   $('#info').textContent=`Turn ${g.full()}, ${g.p?'rival':'yours'}. ${turn}s left, match ${t(match)}. Deck ${s.deck.length} / rival ${g.side[1].deck.length}, rival hand ${g.side[1].hand.length}`;
+  FFA.fx.turn(g.p,turn);
   $('#log').innerHTML=logs.map(m=>`<li>${esc(m)}</li>`).join('');
   if(g.over){clearInterval(timer);$('#info').textContent=`${g.over.winner?'The rival wins':'You win'} by ${g.over.why}.`;
     if(g.over.why.startsWith('50')&&!g.over.shown){g.over.shown=1;const w=$('#wheel');w.classList.add('coin');w.style.transform=`rotate(${1800+(g.over.winner?270:90)}deg)`;$('#result').textContent='Left half: you. Right half: rival.'}}
@@ -69,7 +71,7 @@ function start(){
   const foe=shuffle(data.cards.flatMap(c=>[c.id,c.id])).slice(0,ids.length);
   $('#setup').hidden=true;$('#game').hidden=false;$('#wheel').classList.remove('coin');
   logs=[];sel=null;busy=false;turn=45;match=420;
-  g=new FFA.Game(data,[ids,foe],[$('#skill').value,data.skills[Math.random()*data.skills.length|0].id],ui);g.start();render();
+  g=new FFA.Game(data,[ids,foe],[$('#skill').value,data.skills[Math.random()*data.skills.length|0].id],ui);FFA.fx.hook(g,render);g.start();render();
   timer=setInterval(()=>{if(--match<=0){g.check(true)}else if(--turn<=0){turn=0;if(g.p===0&&!busy){$('#ask').close();endTurn()}}render()},1000);
 }
 $('#game').onclick=async e=>{
