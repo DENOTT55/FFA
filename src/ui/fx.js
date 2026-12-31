@@ -150,22 +150,36 @@ FFA.fx={
 const peek=el('peek card','');
 let shown=null,wait_=0;
 function hide(){clearTimeout(wait_);shown=null;peek.classList.remove('show')}
-document.addEventListener('mousemove',e=>{
-  const c=e.target.closest?.('.card'),b=document.body.classList;
+function show(html,delay){
+  clearTimeout(wait_);shown=html;
+  wait_=setTimeout(()=>{
+    peek.innerHTML=shown;
+    // Mouse: just left of the board. Touch: centred (see fx.css).
+    peek.style.left=Math.max(8,$('.board').getBoundingClientRect().left-270)+'px';
+    peek.classList.add('show');
+  },delay);
+}
+const can=()=>{const b=document.body.classList;return b.contains('playing')&&!b.contains('battle')&&!b.contains('dragging')};
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  const c=e.target.closest?.('.card');
   if(c){
     const r=c.getBoundingClientRect();
     c.style.setProperty('--rx',`${(.5-(e.clientY-r.top)/r.height)*18}deg`);
     c.style.setProperty('--ry',`${((e.clientX-r.left)/r.width-.5)*18}deg`);
   }
-  if(!c||!b.contains('playing')||b.contains('battle')||b.contains('dragging'))return hide();
-  if(c.innerHTML===shown)return;
-  clearTimeout(wait_);shown=c.innerHTML;
-  wait_=setTimeout(()=>{
-    peek.innerHTML=shown;
-    // Always the same place: just left of the board, vertically centred.
-    peek.style.left=Math.max(8,$('.board').getBoundingClientRect().left-270)+'px';
-    peek.classList.add('show');
-  },180);
+  if(!c||!can())return hide();
+  if(c.innerHTML!==shown)show(c.innerHTML,180);
 });
-document.addEventListener('pointerdown',hide);
+// Touch: hold a card to read it.
+let press=null;
+document.addEventListener('pointerdown',e=>{
+  hide();
+  const c=e.target.closest?.('.card');
+  if(e.pointerType==='mouse'||!c||!can())return;
+  press=[e.clientX,e.clientY];show(c.innerHTML,450);
+});
+document.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press[0],e.clientY-press[1])>10){press=null;hide()}});
+for(const n of['pointerup','pointercancel'])document.addEventListener(n,()=>{if(press){press=null;hide()}});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#game,#pool'))e.preventDefault()});
 })();

@@ -29,11 +29,13 @@ FFA.Game=class{
     }
     this.attacked=false;
   }
-  end(){if(this.over)return;this.p=1-this.p;this.half++;this.start()}
+  end(){if(this.over)return;this.side.forEach(s=>Object.values(s.board).forEach(c=>delete c.locked));this.p=1-this.p;this.half++;this.start()}
   canPlace(c,slot){const k=this.catOf(c);return slot==='heal'?c&&k.id!=='item':String(k.slots).split('|').includes(slot)}
+  // A card that attacked stays in the combat slots until the turn ends.
+  stuck(c,to){return!!c.locked&&to!=='c1'&&to!=='c2'}
   move(p,from,to){
     const s=this.side[p],h=typeof from==='number',c=h?s.hand[from]:s.board[from];
-    if(!c||this.over)return false;
+    if(!c||this.over||this.stuck(c,to))return false;
     if(to==='hand'){if(h||s.hand.length>=5)return false}
     else if(s.board[to]||!this.canPlace(c,to))return false;
     this.shift(c,from,to);
@@ -42,7 +44,7 @@ FFA.Game=class{
   }
   // Only a direct move between combat slots shakes off clearOnMove statuses (no hand or heal shortcut).
   shift(c,from,to){const f=k=>k==='c1'||k==='c2';if(f(from)&&f(to))for(const k in c.st)if(+this.st[k].clearOnMove)delete c.st[k]}
-  canSwap(p,from,to){const s=this.side[p],h=typeof from==='number',a=h?s.hand[from]:s.board[from],b=s.board[to];return!this.over&&!!a&&!!b&&a!==b&&this.canPlace(a,to)&&(h||this.canPlace(b,from))}
+  canSwap(p,from,to){const s=this.side[p],h=typeof from==='number',a=h?s.hand[from]:s.board[from],b=s.board[to];return!this.over&&!!a&&!!b&&a!==b&&!this.stuck(a,to)&&!this.stuck(b,h?'hand':from)&&this.canPlace(a,to)&&(h||this.canPlace(b,from))}
   place(p,from,to){
     if(to==='hand'||!this.side[p].board[to])return this.move(p,from,to);
     if(!this.canSwap(p,from,to))return false;
@@ -55,7 +57,7 @@ FFA.Game=class{
   covered(p,slot){const d=this.side[p].board.def;return!!d&&(slot==='c1'||slot==='c2'&&+this.def(d).coverBoth)}
   kill(p,slot){
     const c=this.side[p].board[slot];if(!c)return;
-    delete this.side[p].board[slot];c.hp=2;c.st={};this.foe(p).deck.push(c);
+    delete this.side[p].board[slot];delete c.locked;c.hp=2;c.st={};this.foe(p).deck.push(c);
     this.log(`${this.def(c).name} falls and joins the other deck.`);
   }
   hurt(p,slot,n){
@@ -83,7 +85,8 @@ FFA.Game=class{
   async attack(p,slot){
     if(!this.canAttack(p,slot))return;
     this.attacked=true;
-    const c=this.side[p].board[slot],d=this.def(c),key=await this.ui.spin(),list=d[key+'_effects'];
+    const c=this.side[p].board[slot];c.locked=true;
+    const d=this.def(c),key=await this.ui.spin(),list=d[key+'_effects'];
     const who=`${d.name}: ${key}`;
     if(!list)return this.log(`${who}, miss.`);
     const dm=String(list).match(/damage:(\d+)/);

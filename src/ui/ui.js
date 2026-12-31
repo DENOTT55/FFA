@@ -10,7 +10,7 @@ function face(c,cat){
   :`<span class="fx"><b>${esc(c.A_name||(c.coverBoth==1?'Guards both':'Guards slot 1'))}</b>${esc(c.A_text||`Blocks ${c.block} damage, 2 uses.`)}</span>`);
 }
 const view=(c,extra='')=>face(g.def(c),g.catOf(c))+extra;
-const tags=(c,more='')=>`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${more}</span>`;
+const tags=(c,more='')=>`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${more}${c.locked?'🔒':''}</span>`;
 function setup(){
   FFA.fx.clear();
   clearInterval(timer);g=null;const n=Object.values(deck).reduce((a,b)=>a+b,0);
@@ -54,14 +54,14 @@ function render(){
   $('#a1').disabled=!mine||!g.canAttack(0,'c1');$('#a2').disabled=!mine||!g.canAttack(0,'c2');
   $('#cast').disabled=!mine||!g.ready(0);$('#cast').textContent=g.skill[s.skill].name;
   $('#end').disabled=!mine;
-  $('#back').disabled=!mine||typeof sel!=='string'||s.hand.length>=5;
+  $('#back').disabled=!mine||typeof sel!=='string'||s.hand.length>=5||!!s.board[sel]?.locked;
   $('#use').disabled=!mine||typeof sel!=='number'||g.def(s.hand[sel]).category!=='item';
   const t=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`;
   const clock=(label,v,low)=>`<span class="clock ${low?'low':''}"><small>${label}</small>${v}</span>`;
   $('#info').innerHTML=clock(g.p?'Rival turn':'Your turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}</span>`;
   const r=g.side[1];
   FFA.fx.set($('#foe'),`<div class="mini ${r.deck.length?'':'empty'}"><small>Deck</small>${r.deck.length}</div><div class="fan">${'<i></i>'.repeat(r.hand.length)}</div><small>Hand ${r.hand.length}</small>`);
-  for(const[id,k]of[['#a1','c1'],['#a2','c2']])$(id).textContent=s.board[k]?`Attack: ${g.def(s.board[k]).name}`:'Attack';
+  for(const[id,k]of[['#a1','c1'],['#a2','c2']]){const c=s.board[k];if(c){const d=g.def(c);FFA.fx.set($(id),`<span class="thumb" data-c="${esc(d.category)}">${icon(d.art)}<small>${'♥'.repeat(c.hp)}</small></span><span>Attack: ${esc(d.name)}</span>`)}}
   const dk=$('#deck');dk.disabled=!mine||!g.canDraw(0);dk.innerHTML=`<b>Draw</b><span>${s.deck.length}</span>`;
   FFA.fx.statuses(g);
   FFA.fx.turn(g.p,turn);

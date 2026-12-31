@@ -132,4 +132,45 @@ body.playing{--ch:min(calc((100dvh - 200px)/5),21vw)}
 #foe{position:absolute;left:calc(100% + 18px);top:8px;display:flex;flex-direction:column;align-items:center;gap:6px;font:12px Silkscreen,monospace;white-space:nowrap}
 .mini{width:64px;height:90px;border:3px solid var(--cream);border-radius:8px;background:repeating-linear-gradient(45deg,#c0303a 0 6px,#8d1f2a 6px 12px);box-shadow:3px 3px 0 #7a1b24,6px 6px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;margin-bottom:8px}.mini small{font-size:10px}.mini.empty{opacity:.35}
 .fan{display:flex;height:40px;padding-left:14px}.fan i{width:28px;height:40px;margin-left:-14px;border:2px solid var(--cream);border-radius:5px;background:#8d1f2a}
-@media(max-width:700px){body.playing{--ch:min(calc((100dvh - 320px)/5),30vw)}#foe{position:static;flex-direction:row;justify-content:center}.mini{width:34px;height:44px;font-size:16px;margin:0}.mini small{display:none}.peek{display:none!important}}
+@media(max-width:700px){body.playing{--ch:min(calc((100dvh - 320px)/5),30vw)}#foe{position:static;flex-direction:row;justify-content:center}.mini{width:34px;height:44px;font-size:16px;margin:0}.mini small{display:none}}
+
+/* attack buttons with a card thumbnail */
+#a1,#a2{display:flex;align-items:center;gap:10px;padding:4px 10px;text-align:left}
+#a1:disabled,#a2:disabled{display:none}
+.thumb{--c:#9aa0aa;flex:none;width:42px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--cream);border:3px solid var(--c);border-radius:7px;outline:2px solid var(--ink);font-size:24px;line-height:1}
+.thumb img{width:30px;height:30px}.thumb small{font-size:8px;color:#ed1c24}
+.thumb[data-c=brawler]{--c:#ff7f84}.thumb[data-c=danger]{--c:#b06ad0}.thumb[data-c=destructive]{--c:#ff9b2f}
+/* touch screens */
+#game,#pool{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(hover:none){.card:hover{transform:none!important}button:not(:disabled):hover{transform:none}
+.playing .peek.card{left:50%!important;translate:-50% -50%;top:46%}}
+/* phones: compact cards (hold one to read it) */
+@media(max-width:700px),(max-height:550px){
+.playing .side .card,.playing .side .slot,.playing #hand .card,.playing .ghostcard{font-size:calc(var(--ch)*.11);padding:2px}
+.playing .side .card .as,.playing .side .card .fx,.playing #hand .card .as,.playing #hand .card .fx{display:none}
+.playing .side .card .nm,.playing #hand .card .nm{min-height:0;width:100%;padding-right:2.6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.playing .side .card .art,.playing #hand .card .art{margin:auto}.playing .side .card .tags,.playing #hand .card .tags{position:static;font-size:1em}
+.playing .side .slot img.ghost{width:45%;height:45%}.cd em{font-size:8px}
+#log,.pointer,.meta,#info small{display:none}#info .clock small{display:block}
+.thumb{width:28px;height:38px;font-size:17px}.thumb img{width:20px;height:20px}
+.over button{font-size:15px}.aura img{width:44px;height:44px}.pop{font-size:20px}}
+/* phone upright */
+@media(max-width:700px) and (orientation:portrait){
+body.playing{--ch:min(calc((100dvh - 290px)/5),18vw);padding:3px}
+#game:not([hidden]){grid-template-rows:auto auto auto 1fr!important;height:calc(100dvh - 6px)}
+.side{padding:3px 8px;column-gap:10px;row-gap:4px}.clock{font-size:18px}#info{margin:0}
+.tray{gap:4px}#hand{gap:3px;margin:4px 0}#deck{width:calc(var(--ch)*.6);font-size:9px}#deck span{font-size:16px}
+aside{align-content:center;overflow:visible;gap:6px}aside button{flex:1 1 44%;min-height:46px}#result{display:none}#wheel{width:56px}#again{flex:0 0 auto}
+.battle #wheel{position:fixed;left:calc(50% - 70px);top:52%;width:140px;z-index:39}
+#pool .card{width:calc(50% - 4px)}#play{position:sticky;bottom:8px;z-index:5;width:100%;margin-top:8px}#file{max-width:100%}}
+/* phone sideways: both boards next to each other */
+@media(orientation:landscape) and (max-height:550px){
+body.playing{--ch:min(calc((100dvh - 100px)/3),11.5vw);padding:3px}
+#game:not([hidden]){grid-template-columns:1fr 150px!important;grid-template-areas:"info info" "board aside" "hand aside"!important;grid-template-rows:auto auto 1fr!important;height:calc(100dvh - 6px)}
+.board{display:flex;flex-direction:row-reverse;gap:6px;align-items:flex-start}
+.side{column-gap:5px;row-gap:4px;padding:3px 5px;margin:0}
+#foe{position:static;font-size:8px}#foe .mini{width:26px;height:36px;font-size:13px;margin:0}#foe .mini small,.fan{display:none}
+.clock{font-size:16px;padding:0 8px;min-width:70px;display:flex;gap:6px;align-items:center}
+aside{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:5px;overflow-y:auto}
+aside button{min-height:38px;font-size:10px;border-radius:10px;border-width:3px}#wheel{width:56px}#result{display:none}#hand{margin:0}}
