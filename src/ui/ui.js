@@ -10,6 +10,7 @@ function face(c,cat){
   :`<span class="fx"><b>${esc(c.A_name||(c.coverBoth==1?'Guards both':'Guards slot 1'))}</b>${esc(c.A_text||`Blocks ${c.block} damage, 2 uses.`)}</span>`);
 }
 const view=(c,extra='')=>face(g.def(c),g.catOf(c))+extra;
+const tags=(c,more='')=>`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${more}</span>`;
 function setup(){
   FFA.fx.clear();
   clearInterval(timer);g=null;const n=Object.values(deck).reduce((a,b)=>a+b,0);
@@ -33,19 +34,23 @@ const ui={
     d.returnValue='';d.showModal();return new Promise(r=>d.onclose=()=>r(d.returnValue==='yes'));
   }
 };
+function cooldown(s){
+  const max=+g.skill[s.skill].cooldown,done=Math.max(0,Math.min(max,g.full()-s.used)),left=max-done;
+  return`<span class="cd ${left?'':'ready'}" title="${esc(g.skill[s.skill].name)}"><i style="width:${max?done/max*100:100}%"></i><em>${left?left+(left>1?' turns':' turn'):'Ready'}</em></span>`;
+}
 function render(){
   if(!g)return;
   for(const p of[0,1]){
     const s=g.side[p];
     FFA.fx.set($('#side'+p),['king','heal','trap','def','c1','c2'].map(k=>{
-      if(k==='king')return`<div class="slot king"><img src="assets/crown.png" alt="King"><b>${s.hp/2} KHP${s.kingImmune?' 🛡':''}</b></div>`;
+      if(k==='king')return`<div class="slot king"><img src="assets/crown.png" alt="King"><b>${s.hp/2} KHP${s.kingImmune?' 🛡':''}</b>${cooldown(s)}</div>`;
       const c=s.board[k],label={heal:'+ heal',trap:'trap',def:'defense',c1:'combat 1',c2:'combat 2'}[k];
       let inner=`<img class="ghost" src="assets/${k==='heal'?'heal':k==='def'?'defense':k==='trap'?'trap':'brawler'}.png" alt="">${label}`;
-      if(c)inner=p&&k==='trap'?'<span class="art">❓</span>Hidden trap':view(c,`<span class="tags">${'♥'.repeat(c.hp)}${Object.keys(c.st).map(x=>icon(g.st[x].icon)).join('')}${/^c/.test(k)&&g.covered(p,k)?icon(g.st.defense_up?.icon||'🛡'):''}</span>`);
+      if(c)inner=p&&k==='trap'?'<span class="art">❓</span>Hidden trap':view(c,tags(c,/^c/.test(k)&&g.covered(p,k)?icon(g.st.defense_up?.icon||'🛡'):''));
       return`<button class="slot ${k} ${c?'card':''} ${!p&&sel===k?'sel':''}" data-p="${p}" data-k="${k}" ${c?`data-uid="${c.uid}"`:''}>${inner}</button>`}).join(''));
   }
   const s=g.side[0],mine=g.p===0&&!busy&&!g.over;
-  FFA.fx.set($('#hand'),s.hand.map((c,i)=>`<button class="card ${sel===i?'sel':''}" data-i="${i}" data-uid="${c.uid}">${view(c)}</button>`).join(''));
+  FFA.fx.set($('#hand'),s.hand.map((c,i)=>`<button class="card ${sel===i?'sel':''}" data-i="${i}" data-uid="${c.uid}">${view(c,tags(c))}</button>`).join(''));
   $('#a1').disabled=!mine||!g.canAttack(0,'c1');$('#a2').disabled=!mine||!g.canAttack(0,'c2');
   $('#cast').disabled=!mine||!g.ready(0);$('#cast').textContent=g.skill[s.skill].name;
   $('#end').disabled=!mine;
@@ -55,9 +60,11 @@ function render(){
   const clock=(label,v,low)=>`<span class="clock ${low?'low':''}"><small>${label}</small>${v}</span>`;
   $('#info').innerHTML=clock(g.p?'Rival turn':'Your turn',turn+'s',turn<=10)+clock('Match',t(match),match<=60)+`<span class="meta">Round ${g.full()}<br>Deck ${s.deck.length} vs ${g.side[1].deck.length}, rival hand ${g.side[1].hand.length}</span>`;
   for(const[id,k]of[['#a1','c1'],['#a2','c2']])$(id).textContent=s.board[k]?`Attack: ${g.def(s.board[k]).name}`:'Attack';
+  const dk=$('#deck');dk.disabled=!mine||!g.canDraw(0);dk.innerHTML=`<b>Draw</b><span>${s.deck.length}</span>`;
+  FFA.fx.statuses(g);
   FFA.fx.turn(g.p,turn);
   $('#log').innerHTML=logs.map(m=>`<li>${esc(m)}</li>`).join('');
-  if(g.over){clearInterval(timer);$('#info').textContent=`${g.over.winner?'The rival wins':'You win'} by ${g.over.why}.`;
+  if(g.over){clearInterval(timer);$('#ask').close();FFA.fx.ending(g,setup);$('#info').textContent=`${g.over.winner?'The rival wins':'You win'} by ${g.over.why}.`;
     if(g.over.why.startsWith('50')&&!g.over.shown){g.over.shown=1;const w=$('#wheel');w.classList.add('coin');w.style.transform=`rotate(${1800+(g.over.winner?270:90)}deg)`;$('#result').textContent='Left half: you. Right half: rival.'}}
 }
 async function endTurn(){
@@ -84,6 +91,7 @@ $('#game').onclick=async e=>{
   else if(b.id==='back'){g.move(0,sel,'hand');sel=null}
   else if(b.id==='use'){g.item(0,sel);sel=null}
   else if(b.id==='cast')g.cast(0);
+  else if(b.id==='deck')g.manualDraw(0);
   else if(b.id==='end')return endTurn();
   else if(b.id==='a1'||b.id==='a2'){const game=g;busy=true;sel=null;render();await g.attack(0,b.id==='a1'?'c1':'c2');if(game!==g)return;busy=false;if(turn<=0)return endTurn()}
   render();
@@ -105,7 +113,7 @@ document.addEventListener('pointermove',e=>{
     const h=drag.ghost=drag.c.cloneNode(true);h.classList.remove('new','sel');h.classList.add('ghostcard');document.body.append(h);document.body.classList.add('dragging');
     const card=typeof drag.from==='number'?g.side[0].hand[drag.from]:g.side[0].board[drag.from];
     if(g.def(card).category==='item')$('.board').classList.add('drop');
-    else document.querySelectorAll('#side0 button[data-k]').forEach(n=>{if(!g.side[0].board[n.dataset.k]&&g.canPlace(card,n.dataset.k))n.classList.add('drop')});
+    else document.querySelectorAll('#side0 button[data-k]').forEach(n=>{const k=n.dataset.k;if(g.side[0].board[k]?g.canSwap(0,drag.from,k):g.canPlace(card,k))n.classList.add('drop')});
     if(typeof drag.from==='string'&&g.side[0].hand.length<5)$('#hand').classList.add('drop');
   }
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
@@ -119,8 +127,8 @@ document.addEventListener('pointerup',e=>{
   if(!card||card.uid!==uid)return;
   const at=document.elementFromPoint(e.clientX,e.clientY);if(!at)return;
   if(typeof from==='number'&&g.def(card).category==='item'){if(at.closest('.board'))g.item(0,from)}
-  else if(at.closest('#hand'))g.move(0,from,'hand');
-  else{const s=at.closest('#side0 [data-k]');if(s)g.move(0,from,s.dataset.k)}
+  else if(at.closest('#hand')){const h=at.closest('#hand [data-i]');if(!(h&&typeof from==='string'&&g.place(0,+h.dataset.i,from)))g.move(0,from,'hand')}
+  else{const s=at.closest('#side0 [data-k]');if(s)g.place(0,from,s.dataset.k)}
   sel=null;render();
 });
 document.addEventListener('pointercancel',stopDrag);

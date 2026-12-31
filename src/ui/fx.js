@@ -1,7 +1,39 @@
 // Visual layer only: watches the game and animates it. Rules stay in src/engine.
 (()=>{
 const $=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
-let seen=new Set(),last=null,run=0;
+let seen=new Set(),last=null,run=0,had=new Map(),ended=null;
+const COLORS={poison:'#a349a4',atk_up:'#b5e61d',atk_down:'#ed1c24',dizzy:'#99d9ea',defense_up:'#c3c3c3',immune:'#ffd23f'};
+function aura(node,st,id){
+  const[x,y]=mid(node),c=COLORS[id]||'#fff';
+  const e=el('fx aura',`<span>${/[./]/.test(st.icon)?`<img src="${st.icon.replace(/"/g,'')}" alt="">`:''}</span><b></b>`,x,y);
+  e.querySelector('b').textContent=st.name;e.style.setProperty('--a',c);setTimeout(()=>e.remove(),1500);
+  node.animate([{boxShadow:`0 0 0 0 ${c}`,filter:'brightness(1)'},{boxShadow:`0 0 40px 16px ${c}`,filter:'brightness(1.6)',offset:.3},{boxShadow:`0 0 0 0 ${c}`,filter:'brightness(1)'}],{duration:900,iterations:2});
+}
+async function trapFx(g,t){
+  const d=g.def(t),art=/[./]/.test(d.art)?'💥':d.art;
+  const e=el('fx trapfx','<div class="jaws"></div><div class="trapcard"><span></span><b></b></div><h2>Trap!</h2>');
+  e.querySelector('span').textContent=art;e.querySelector('b').textContent=d.name;
+  await wait(550);shake();await wait(950);e.remove();
+}
+function fizzle(p){
+  const king=slot(p,'king'),[x,y]=mid(king);
+  king.animate([0,-8,8,-6,6,0].map(v=>({rotate:v+'deg',filter:'grayscale(1)'})),{duration:700});
+  for(let i=0;i<12;i++){const s=el('fx smoke','',x+Math.random()*60-30,y);s.style.animationDelay=i*50+'ms';setTimeout(()=>s.remove(),1800)}
+  el('fx big fizzle','Fizzle...').addEventListener('animationend',e=>e.target.remove());
+}
+const state=g=>JSON.stringify(g.side.map(s=>[s.hp,s.kingImmune,s.hand.length,Object.entries(s.board).map(([k,c])=>[k,c.uid,c.hp,Object.keys(c.st)])]));
+function ending(g,back){
+  if(ended===g)return;ended=g;
+  const win=g.over.winner===0;
+  setTimeout(()=>{
+    if(ended!==g)return;
+    clear();
+    const d=el('over '+(win?'win':'lose'),`<h2>${win?'Victory!':'Defeat'}</h2><p></p><p>Your King ${g.side[0].hp/2} KHP, rival King ${g.side[1].hp/2} KHP</p><button>Back to deck selection</button>`);
+    d.querySelector('p').textContent=`Decided by ${g.over.why}.`;
+    for(let i=0;i<60;i++){const c=el('confetti','',undefined,undefined,d);c.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;background:${win?['#ffd23f','#6dff8d','#2f9bd8','#ff7f84'][i%4]:'#6a7385'}`}
+    d.querySelector('button').onclick=back;
+  },g.over.why.startsWith('50')?2600:1400);
+}
 function el(cls,html,x,y,parent=document.body){
   const e=document.createElement('div');e.className=cls;e.innerHTML=html;
   if(x!==undefined){e.style.left=x+'px';e.style.top=y+'px'}
@@ -25,7 +57,7 @@ function report(g,before){
       const gone=s.board[o.k]!==o.c,node=slot(p,o.k);
       if(gone&&o.k!=='trap'){pop(node,'KO!','bad');n++}
       else if(!gone&&o.c.hp!==o.hp){pop(node,(o.c.hp>o.hp?'+':'')+(o.c.hp-o.hp),o.c.hp>o.hp?'good':'bad');n++}
-      else if(!gone)Object.keys(o.c.st).filter(k=>!o.st.includes(k)).forEach(k=>{pop(node,g.st[k].name,'st');n++});
+      else if(!gone&&Object.keys(o.c.st).some(k=>!o.st.includes(k)))n++;
     });
   });
   if(n)shake();
@@ -60,6 +92,19 @@ async function battle(g,render,attack,p,k){
 }
 function clear(){document.querySelectorAll('.fx.fighter,.fx.pop,.fx.big').forEach(e=>e.remove());document.body.classList.remove('battle')}
 FFA.fx={
+  ending,
+  statuses(g){
+    g.side.forEach((s,p)=>{
+      const list=Object.entries(s.board).map(([k,c])=>[c.uid,Object.keys(c.st),slot(p,k)]);
+      if(!p)s.hand.forEach(c=>list.push([c.uid,Object.keys(c.st),$(`#hand [data-uid="${c.uid}"]`)]));
+      list.push(['king'+p,s.kingImmune?['immune']:[],slot(p,'king')]);
+      for(const[id,now,node]of list){
+        const old=had.get(id)||[];
+        if(node)now.filter(k=>!old.includes(k)).forEach(k=>aura(node,g.st[k]||{name:'Immune',icon:''},k));
+        had.set(id,now);
+      }
+    });
+  },
   set(node,html){
     if(node._h===html)return;
     node.innerHTML=node._h=html;
@@ -72,12 +117,16 @@ FFA.fx={
     el('fx banner',p?'Rival turn':'Your turn').addEventListener('animationend',e=>e.target.remove());
   },
   hook(g,render){
-    seen=new Set();last=null;document.body.classList.add('playing');
+    seen=new Set();had=new Map();last=null;
+    const ask=g.ui.askTrap;
+    g.ui={...g.ui,askTrap:async(p,t,d)=>{const yes=await ask(p,t,d);if(yes)await trapFx(g,t);return yes}};document.body.classList.add('playing');
     ['side0','side1','hand'].forEach(i=>$('#'+i)._h=null);
     const attack=g.attack.bind(g);g.attack=(p,k)=>battle(g,render,attack,p,k);
-    for(const name of['item','cast']){const f=g[name].bind(g);g[name]=(...a)=>{const b=snap(g);f(...a);render();report(g,b)}}
+    for(const name of['item','cast']){const f=g[name].bind(g);g[name]=(...a)=>{
+      const p=a[0],ok=name!=='cast'||(g.ready(p)&&!g.over),b=snap(g),before=state(g);
+      f(...a);const dud=name==='cast'&&ok&&state(g)===before;render();report(g,b);if(dud)fizzle(p)}}
   },
-  clear(){run++;last=null;clear();document.body.classList.remove('playing');delete document.body.dataset.turn}
+  clear(){run++;last=null;ended=null;document.querySelectorAll('.over,.trapfx,.aura').forEach(e=>e.remove());clear();document.body.classList.remove('playing');delete document.body.dataset.turn}
 };
 const peek=el('peek card','');peek.hidden=true;
 document.addEventListener('mousemove',e=>{

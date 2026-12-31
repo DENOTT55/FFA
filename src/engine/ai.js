@@ -1,5 +1,6 @@
 FFA.ai=async function(g,pause){
   const p=1,s=g.side[p];
+  while(g.canDraw(p))g.manualDraw(p);
   g.cast(p);
   for(let i=s.hand.length-1;i>=0;i--)if(g.def(s.hand[i]).category==='item'&&g.fighters(p).length)g.item(p,i);
   for(const from of['c1','c2']){const c=s.board[from];if(c&&(c.st.poison!==undefined||c.hp<2))g.move(p,from,'heal')||g.move(p,from,'hand')}

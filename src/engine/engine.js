@@ -27,7 +27,7 @@ FFA.Game=class{
       if(s.board[slot]!==c)break;
       c.st[k]++;if(+st.duration&&c.st[k]>=+st.duration)delete c.st[k];
     }
-    this.draw(p);this.attacked=false;
+    this.attacked=false;
   }
   end(){if(this.over)return;this.p=1-this.p;this.half++;this.start()}
   canPlace(c,slot){const k=this.catOf(c);return slot==='heal'?c&&k.id!=='item':String(k.slots).split('|').includes(slot)}
@@ -36,10 +36,22 @@ FFA.Game=class{
     if(!c||this.over)return false;
     if(to==='hand'){if(h||s.hand.length>=5)return false}
     else if(s.board[to]||!this.canPlace(c,to))return false;
-    for(const k in c.st)if(+this.st[k].clearOnMove)delete c.st[k];
+    this.shift(c,from,to);
     h?s.hand.splice(from,1):delete s.board[from];
     to==='hand'?s.hand.push(c):s.board[to]=c;return true;
   }
+  // Only a direct move between combat slots shakes off clearOnMove statuses (no hand or heal shortcut).
+  shift(c,from,to){const f=k=>k==='c1'||k==='c2';if(f(from)&&f(to))for(const k in c.st)if(+this.st[k].clearOnMove)delete c.st[k]}
+  canSwap(p,from,to){const s=this.side[p],h=typeof from==='number',a=h?s.hand[from]:s.board[from],b=s.board[to];return!this.over&&!!a&&!!b&&a!==b&&this.canPlace(a,to)&&(h||this.canPlace(b,from))}
+  place(p,from,to){
+    if(to==='hand'||!this.side[p].board[to])return this.move(p,from,to);
+    if(!this.canSwap(p,from,to))return false;
+    const s=this.side[p],h=typeof from==='number',a=h?s.hand[from]:s.board[from],b=s.board[to];
+    this.shift(a,from,to);this.shift(b,to,from);
+    s.board[to]=a;h?s.hand[from]=b:s.board[from]=b;return true;
+  }
+  canDraw(p){const s=this.side[p];return!this.over&&p===this.p&&s.hand.length<4&&s.deck.length>0}
+  manualDraw(p){if(this.canDraw(p))this.draw(p)}
   covered(p,slot){const d=this.side[p].board.def;return!!d&&(slot==='c1'||slot==='c2'&&+this.def(d).coverBoth)}
   kill(p,slot){
     const c=this.side[p].board[slot];if(!c)return;
