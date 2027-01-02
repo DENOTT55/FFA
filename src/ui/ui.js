@@ -179,4 +179,6 @@ $('#csv').onclick=()=>safe(()=>FFA.io.template(data,'csv'));
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{data=await FFA.io.import(f,data);FFA.builder.clear();skills();setup();$('#msg').textContent='Data loaded.'}catch(x){$('#msg').textContent=x.message}e.target.value=''};
 $('#reset').onclick=()=>{try{localStorage.removeItem(FFA.io.KEY)}catch(e){}data=structuredClone(DEFAULT_DATA);FFA.builder.clear();skills();setup()};
 skills();setup();
+// Card folders load after the first paint; don't interrupt a match that already began.
+FFA.cards.load().then(()=>{if(!g){data=FFA.io.load();skills();setup()}});
 })();

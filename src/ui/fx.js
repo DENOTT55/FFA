@@ -10,9 +10,9 @@ function aura(node,st,id){
   node.animate([{boxShadow:`0 0 0 0 ${c}`,filter:'brightness(1)'},{boxShadow:`0 0 40px 16px ${c}`,filter:'brightness(1.6)',offset:.3},{boxShadow:`0 0 0 0 ${c}`,filter:'brightness(1)'}],{duration:900,iterations:2});
 }
 async function trapFx(g,t){
-  const d=g.def(t),art=/[./]/.test(d.art)?'💥':d.art;
+  const d=g.def(t);
   const e=el('fx trapfx','<div class="jaws"></div><div class="trapcard"><span></span><b></b></div><h2>Trap!</h2>');
-  e.querySelector('span').textContent=art;e.querySelector('b').textContent=d.name;
+  if(/[./]/.test(d.art)){const i=document.createElement('img');i.src=d.art;i.style.cssText='width:110px;height:110px';e.querySelector('span').append(i)}else e.querySelector('span').textContent=d.art;e.querySelector('b').textContent=d.name;
   await wait(550);shake();await wait(950);e.remove();
 }
 function fizzle(p){
@@ -65,20 +65,40 @@ function report(g,before){
   if(n)shake();
   return n;
 }
-function fighter(p,k){
-  const node=slot(p,k),art=node?.querySelector('.art');if(!art)return;
-  const[x,y]=mid(node);
-  return el('fx fighter side'+p,`<span>${art.innerHTML}</span>`,x,y+node.offsetHeight*.3);
+// A character standing on its card. Falls back to the card art if its atlas can't be loaded.
+async function fighter(g,p,k){
+  const node=slot(p,k),card=g.side[p].board[k],art=node?.querySelector('.art');if(!art||!card)return;
+  const[x,y]=mid(node),size=parseFloat(getComputedStyle(document.body).getPropertyValue('--cw'))||0;
+  const height=(size?node.offsetHeight:150)*(p?.7:.9);
+  let actor=null;
+  try{actor=await FFA.atlas.actor(card.id,height)}catch(e){console.warn(e)}
+  const e=el('fx fighter side'+p,actor?'':`<span>${art.innerHTML}</span>`,x,y+node.offsetHeight*.3);
+  if(actor){e.append(actor.canvas);actor.play('jumpOffCard')}
+  e.actor=actor;e.card=card;e.k=k;e.hp=card.hp;
+  return e;
+}
+const act=(f,name,opts)=>f?.actor?f.actor.play(name,opts):Promise.resolve();
+// Damage and death animations for whoever was affected.
+function react(g,p,f){
+  if(!f)return Promise.resolve();
+  if(g.side[p].board[f.k]!==f.card)return act(f,'death',{hold:true});
+  if(f.card.hp<f.hp)return act(f,'damageTaked');
+  return Promise.resolve();
 }
 async function battle(g,render,attack,p,k){
   if(!g.canAttack(p,k))return;
   const id=run;render();document.body.classList.add('battle');await wait(550);
   if(id!==run)return;
-  const me=fighter(p,k),foes=['c1','c2'].map(x=>fighter(1-p,x)),target=foes[k==='c1'?0:1]||foes[0]||foes[1];
+  const[me,...foes]=await Promise.all([fighter(g,p,k),fighter(g,1-p,'c1'),fighter(g,1-p,'c2')]);
+  if(id!==run)return clear();
+  const target=foes[k==='c1'?0:1]||foes[0]||foes[1];
   const before=snap(g);
   trapped=false;
   await attack(p,k);
   if(id!==run)return;
+  const key=$('#result').textContent.charAt(0),card=me&&me.card;
+  const move=key==='A'?'atackA':key==='S'?'atackS':card&&g.def(card).f_effects?'atackF':'fail';
+  const acting=trapped?act(me,'countered'):act(me,move);
   if(trapped){
     // Caught: the attacker never leaves its spot.
     if(me){
@@ -97,7 +117,9 @@ async function battle(g,render,attack,p,k){
     }
     if(!report(g,before))pop(slot(1-p,'c1'),'NO EFFECT','st');
   }
-  render();await wait(800);
+  await acting;
+  const after=[...foes.map(f=>react(g,1-p,f)),react(g,p,me)];
+  render();await Promise.all([wait(800),...after]);
   if(id===run)clear();
 }
 function clear(){document.querySelectorAll('.fx.fighter,.fx.pop,.fx.big').forEach(e=>e.remove());document.body.classList.remove('battle')}
