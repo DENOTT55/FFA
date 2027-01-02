@@ -209,3 +209,6 @@ body[data-turn=me]:not(.battle):not(.scout) #side0{--ch:min(calc((100dvh - 320px
 /* touch and narrow screens: swipe the strip, drag upwards into the deck */
 @media(pointer:coarse),(max-width:700px){
 #pool{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}#pool .card{flex:0 0 130px;width:130px;touch-action:pan-x}}
+
+/* atlas characters */
+.fighter canvas{filter:drop-shadow(0 12px 5px #000a)}.fighter.caught canvas{filter:drop-shadow(0 0 14px #ff3340)}
